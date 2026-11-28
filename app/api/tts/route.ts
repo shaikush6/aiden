@@ -7,7 +7,9 @@ import { charge, elevenCost, ttsCost } from '@/lib/server/quota'
 import { ELEVEN_VOICES, elevenSpeak } from '@/lib/server/elevenlabs'
 
 // If ElevenLabs cannot speak a guide line (no key yet, or out of credits), an OpenAI voice of the same kind reads it.
-const FALLBACK_VOICE: Record<string, string> = { frankie: 'coral', todd: 'ash' }
+const FALLBACK_VOICE: Record<string, string> = { frankie: 'coral', todd: 'ash', danit: 'coral', itamar: 'ash' }
+/** Hebrew read from the screen (the Hebrew tab's word cards) uses a native Israeli voice. */
+const HEBREW_VOICES = new Set(['danit', 'itamar'])
 const HEBREW = /[\u0590-\u05FF]/
 
 const MODEL = 'gpt-4o-mini-tts-2025-12-15'
@@ -124,10 +126,12 @@ export async function POST(req: NextRequest) {
   if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return jsonError('Bad text', 400)
   const safeSpeed = typeof speed === 'number' && Number.isFinite(speed) ? Math.min(1.5, Math.max(0.5, speed)) : 1.0
 
-  // Anything read from the screen, in the guide voice the child picked. Letter sounds and Hebrew (the Hebrew tab) stay below.
-  if (phonics !== true && !HEBREW.test(text) && typeof voice === 'string' && ELEVEN_VOICES[voice]) {
+  // Anything read from the screen, in the guide voice the child picked; Hebrew in a native Israeli voice. Letter sounds stay below.
+  const hebrew = HEBREW.test(text)
+  const speaker = hebrew ? (typeof voice === 'string' && HEBREW_VOICES.has(voice) ? voice : 'danit') : voice
+  if (phonics !== true && typeof speaker === 'string' && ELEVEN_VOICES[speaker]) {
     const single = !/\s/.test(text.trim())
-    const eleven = await elevenSpeak(voice, text, single ? 'word' : 'line', safeSpeed === 1 ? undefined : safeSpeed)
+    const eleven = await elevenSpeak(speaker, text, single ? 'word' : 'line', safeSpeed === 1 || hebrew ? undefined : safeSpeed)
     if (eleven) {
       if (gate.user) await charge(gate.user, elevenCost(text.length)).catch(() => {})
       return new NextResponse(new Uint8Array(eleven), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' } })

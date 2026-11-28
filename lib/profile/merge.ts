@@ -3,6 +3,7 @@
 // number or the union of both lists. It does not matter which device saved first, or if both did.
 import type { QuestProgress } from '../reading-quest/progress.ts'
 import type { NLProgress } from '../number-land/progress.ts'
+import { mergeHeb, type HebProgress } from '../hebrew-quest/progress.ts'
 
 export interface BlasterSave { highScore: number; unlocked: string[]; zoneStars: number[] }
 
@@ -16,6 +17,7 @@ export interface Prefs {
 export interface ProfileData {
   quest: QuestProgress
   land: NLProgress
+  hebrew: HebProgress
   blaster: BlasterSave
   prefs: Prefs
   /** When the newest change was made (milliseconds). The newer side wins for settings. */
@@ -58,6 +60,14 @@ export function mergeLand(a: NLProgress, b: NLProgress): NLProgress {
     rocketBest: minNullable(a.rocketBest, b.rocketBest),
     celebratedTowns: union(a.celebratedTowns, b.celebratedTowns),
     unlockAll: a.unlockAll || b.unlockAll,
+    arcade: {
+      tier: Math.max(a.arcade.tier, b.arcade.tier),
+      best: {
+        mix: Math.max(a.arcade.best.mix, b.arcade.best.mix), riddles: Math.max(a.arcade.best.riddles, b.arcade.best.riddles),
+        puzzles: Math.max(a.arcade.best.puzzles, b.arcade.best.puzzles), speed: Math.max(a.arcade.best.speed, b.arcade.best.speed),
+      },
+      solved: Math.max(a.arcade.solved, b.arcade.solved),
+    },
   }
 }
 
@@ -75,6 +85,7 @@ export function mergeProfile(a: ProfileData, b: ProfileData): ProfileData {
   return {
     quest: mergeQuest(a.quest, b.quest, newer),
     land: mergeLand(a.land, b.land),
+    hebrew: mergeHeb(a.hebrew, b.hebrew, newer),
     blaster: mergeBlaster(a.blaster, b.blaster),
     // Once answered on any device, the starting-point question never comes back.
     prefs: { ...(newer === 'a' ? a.prefs : b.prefs), placed: a.prefs.placed || b.prefs.placed },

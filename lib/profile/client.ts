@@ -7,6 +7,7 @@
 //   - If the network is down, nothing is lost; the next change (or coming back online) tries again.
 import { getProgress, replaceProgress, subscribeProgress } from '../reading-quest/progress.ts'
 import { getNL, replaceNL, subscribeNL } from '../number-land/progress.ts'
+import { getHeb, replaceHeb, subscribeHeb } from '../hebrew-quest/progress.ts'
 import { SAVE_KEY, loadSave, persistSave, type WeaponId } from '@/components/space/laser-blaster/types'
 import { parseProfile } from './data.ts'
 import { DEFAULT_AVATAR, mergeProfile, parsePrefs, type Prefs, type ProfileData } from './merge.ts'
@@ -73,6 +74,7 @@ function collectLocal(): ProfileData {
   return {
     quest: getProgress(),
     land: getNL(),
+    hebrew: getHeb(),
     blaster: loadSave(),
     prefs: state.prefs,
     updatedAt: Number(read(STAMP_KEY)) || 0,
@@ -85,6 +87,7 @@ function applyLocal(d: ProfileData) {
   try {
     replaceProgress(d.quest)
     replaceNL(d.land)
+    replaceHeb(d.hebrew)
     const weapons = d.blaster.unlocked.filter((w): w is WeaponId => ['blaster', 'spread', 'plasma', 'rainbow'].includes(w))
     persistSave({ ...d.blaster, unlocked: weapons.length ? weapons : ['blaster'] })
   } finally {
@@ -93,7 +96,7 @@ function applyLocal(d: ProfileData) {
   write(STAMP_KEY, String(d.updatedAt))
 }
 
-const fingerprint = (d: ProfileData): string => JSON.stringify([d.quest, d.land, d.blaster, d.prefs])
+const fingerprint = (d: ProfileData): string => JSON.stringify([d.quest, d.land, d.hebrew, d.blaster, d.prefs])
 
 function remember(name: string, displayName: string, prefs: Prefs) {
   write(LOCAL_KEY, JSON.stringify({ name, displayName, avatar: prefs.avatar }))
@@ -179,7 +182,7 @@ function noteChange() {
 
 function startWatching() {
   stopWatching()
-  unsubscribers = [subscribeProgress(noteChange), subscribeNL(noteChange)]
+  unsubscribers = [subscribeProgress(noteChange), subscribeNL(noteChange), subscribeHeb(noteChange)]
   const onHide = () => { if (document.visibilityState === 'hidden') void pushNow() }
   const onOnline = () => { void pushNow() }
   document.addEventListener('visibilitychange', onHide)

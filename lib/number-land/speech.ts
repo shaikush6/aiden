@@ -1,7 +1,7 @@
 // Every sentence Number Land asks the voice to say, built in one place. The planner, the screens, the
 // voice allowlist and the checker all call these builders, so they always agree about the exact words.
 // Numbers are written as words here (never digits) because that is how the voice should say them.
-import { NUMBER_TEXT, MAX_NUMBER, ANIMALS, cap, type Animal } from './words.ts'
+import { MAX_NUMBER, ANIMALS, cap, numberName, type Animal } from './words.ts'
 import { parseSeg } from '../reading-quest/parse.ts'
 import { RIDDLE_QUESTION } from './riddles.ts'
 
@@ -10,8 +10,8 @@ export { RIDDLE_QUESTION }
 export type Op = 'plus' | 'minus'
 export type Ask = 'more' | 'less'
 
-const W = (n: number): string => NUMBER_TEXT[n]
-const C = (n: number): string => cap(NUMBER_TEXT[n])
+const W = (n: number): string => numberName(n)
+const C = (n: number): string => cap(numberName(n))
 
 export const pluralOf = (a: Animal): string => parseSeg(a.plural).text
 

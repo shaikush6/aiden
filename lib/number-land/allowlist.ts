@@ -6,6 +6,8 @@ import { allClueTexts } from './riddles.ts'
 import { allStorySentences } from './stories.ts'
 import { lessonScripts } from './lessons.ts'
 import { questionScripts } from './speech.ts'
+import { familyScripts, familyWords } from './big/families.ts'
+import { arcadeScripts } from './big/arcade.ts'
 
 export interface NLScripts {
   /** Spoken in Kit's voice only. */
@@ -21,6 +23,7 @@ export interface NLScripts {
 export function numberLandScripts(): NLScripts {
   const shared: string[] = [
     ...MISSION_START_NL, ...MISSION_DONE_NL, ...allClueTexts(), ...allStorySentences(), ...lessonScripts(), ...questionScripts(),
+    ...familyScripts(), ...arcadeScripts(),
   ]
   NUMBER_ENTRIES.forEach(e => shared.push(e.tip))
   Object.values(MATH_WORDS).forEach(e => shared.push(e.tip))
@@ -30,6 +33,6 @@ export function numberLandScripts(): NLScripts {
     kit: [...Object.values(KIT_NL), ...towns.map(t => t.kit)],
     narrator: [...Object.values(NARRATOR_NL), ...towns.flatMap(t => [t.arrive, t.complete])],
     shared,
-    words: [...NUMBER_TEXT, ...[...LEXICON.values()].map(e => e.word.say)],
+    words: [...NUMBER_TEXT, ...[...LEXICON.values()].map(e => e.word.say), ...familyWords()],
   }
 }

@@ -2,6 +2,7 @@
 // A lesson plays when a new idea is introduced, and again whenever the child taps the 💡 button
 // or taps a sign he does not know yet.
 import type { Sign, Term, Topic } from './terms.ts'
+import { BIG_LESSONS, type BigTopic } from './big/lessons.ts'
 
 export interface Beat {
   say: string
@@ -21,7 +22,7 @@ const S = (s: Sign, fx?: 'glow'): Term => ({ t: 'sign', s, fx })
 const T = (text: string): Term => ({ t: 'text', text })
 const I = (emoji: string, n: number, faded = 0): Term => ({ t: 'items', emoji, n, faded })
 
-export const LESSONS: Record<Topic, Lesson> = {
+const FIRST_LESSONS: Record<Exclude<Topic, BigTopic>, Lesson> = {
   numerals: {
     topic: 'numerals',
     title: 'Numbers',
@@ -194,5 +195,7 @@ export const LESSONS: Record<Topic, Lesson> = {
     ],
   },
 }
+
+export const LESSONS: Record<Topic, Lesson> = { ...FIRST_LESSONS, ...BIG_LESSONS }
 
 export const lessonScripts = (): string[] => Object.values(LESSONS).flatMap(l => l.beats.map(b => b.say))

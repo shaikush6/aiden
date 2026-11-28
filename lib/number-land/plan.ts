@@ -9,6 +9,7 @@ import { canSplit, pickSoundPair } from './word-bonds.ts'
 import { SKIP_STEPS, SUM_MAX, tokenKeys } from './speech.ts'
 import * as q from './questions.ts'
 import { isNScored, type NStep } from './steps.ts'
+import { planBigLevel } from './big/plan.ts'
 
 export type { NStep }
 export { isNScored }
@@ -38,6 +39,7 @@ export function nStepNumbers(s: NStep): number[] {
 }
 
 export function planNumberLevel(level: NLevel, bank: ParsedWord[], rand: Rand = Math.random): NStep[] {
+  if (level.big) return planBigLevel(level, rand)
   const idx = levelIndex(level.id)
   const known = knownNumbersAt(idx)
   const topics = knownTopicsAt(idx)

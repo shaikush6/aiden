@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { lineClip, say } from '@/lib/reading-quest/audio';
-import { NUMBER_TEXT } from '@/lib/number-land/words';
+import { numberName } from '@/lib/number-land/words';
+import { timeName } from '@/lib/number-land/big/families';
 import { NL } from '@/lib/number-land/lines';
 import { optionKey } from '@/lib/number-land/terms';
 import { ChoiceCard, Guide, useAnswer, useSayOnMount } from '@/components/reading-quest/ui';
@@ -31,7 +32,10 @@ export default function Choose({ step, onDone }: StepProps<'choose'>) {
   // Everything on the screen, out loud: the question, then each answer card.
   const readAll = () => say(
     ...step.say,
-    ...options.flatMap(o => (o.t === 'num' || o.t === 'buddy' ? [lineClip(NUMBER_TEXT[o.n], 'word')] : o.t === 'word' ? [lineClip(o.text, 'word')] : [])),
+    ...options.flatMap(o => (o.t === 'num' || o.t === 'buddy' ? [lineClip(numberName(o.n), 'word')]
+      : o.t === 'word' ? [lineClip(o.text, 'word')]
+      : o.t === 'clock' ? [lineClip(timeName(o.h, o.m), 'word')]
+      : o.t === 'shape' ? [lineClip(o.name, 'word')] : [])),
   );
   const correct = optionKey(options[answer]);
   const block = optionBlock(options);

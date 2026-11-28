@@ -24,4 +24,8 @@ export const TRACKS: Record<MusicScene, Track> = {
   w8: ADVENTURE_B,
   w9: ADVENTURE_A,
   w10: ADVENTURE_B,
+  w11: ADVENTURE_A,
+  w12: ADVENTURE_B,
+  w13: ADVENTURE_A,
+  w14: ADVENTURE_B,
 }

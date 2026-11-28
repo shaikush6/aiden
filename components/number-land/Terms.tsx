@@ -5,8 +5,9 @@ import { motion } from 'framer-motion';
 import { lineClip, say } from '@/lib/reading-quest/audio';
 import { buddyLayout, numeralColor } from '@/lib/number-land/buddy';
 import { NL } from '@/lib/number-land/lines';
-import { SIGN_TOPIC, type Option, type Sign, type Term } from '@/lib/number-land/terms';
-import { lookupLexicon, NUMBER_TEXT } from '@/lib/number-land/words';
+import { SIGN_TOPIC, SHAPE_SIDES, type Option, type ShapeName, type Sign, type Term } from '@/lib/number-land/terms';
+import { lookupLexicon, numberName } from '@/lib/number-land/words';
+import { timeName } from '@/lib/number-land/big/families';
 import { WordView } from '@/components/reading-quest/ui';
 import NumberBuddy from './NumberBuddy';
 import { useExplain } from './ExplainContext';
@@ -32,20 +33,24 @@ export function NumeralTile({ n, scale = 'md', glow = false, onClick }: { n: num
   return (
     <motion.button
       type="button"
-      onClick={onClick ?? (() => { say(lineClip(NUMBER_TEXT[n], 'word')); })}
+      onClick={onClick ?? (() => { say(lineClip(numberName(n), 'word')); })}
       whileTap={{ scale: 0.9 }}
       animate={glow ? { scale: [1, 1.12, 1] } : { scale: 1 }}
       transition={glow ? { duration: 1.2, repeat: Infinity } : undefined}
       className={`${NUM_TEXT[scale]} ${wide} ${numeralColor(n)} bg-white dark:bg-slate-800 border-4 border-b-8 rounded-2xl font-black leading-none
         flex items-center justify-center shadow-md select-none ${glow ? 'ring-4 ring-yellow-300' : ''}`}
-      aria-label={`The number ${NUMBER_TEXT[n]}`}
+      aria-label={`The number ${numberName(n)}`}
     >
       {n}
     </motion.button>
   );
 }
 
-/** A + − = < > sign. Tap it and Kit explains what it means. */
+const SIGN_COLOR: Record<Sign, string> = {
+  '+': 'text-emerald-500', '−': 'text-rose-500', '=': 'text-violet-500', '<': 'text-orange-500', '>': 'text-orange-500', '×': 'text-sky-500', '÷': 'text-amber-500',
+};
+
+/** A + − = < > × ÷ sign. Tap it and Kit explains what it means. */
 export function SignTile({ s, scale = 'md', glow = false, onClick }: { s: Sign; scale?: Scale; glow?: boolean; onClick?: () => void }) {
   const { open } = useExplain();
   return (
@@ -56,7 +61,7 @@ export function SignTile({ s, scale = 'md', glow = false, onClick }: { s: Sign; 
       animate={glow ? { scale: [1, 1.18, 1], rotate: [0, -6, 6, 0] } : { scale: 1 }}
       transition={glow ? { duration: 1.3, repeat: Infinity } : undefined}
       className={`${SIGN_TEXT[scale]} font-black leading-none flex items-center justify-center select-none rounded-2xl
-        ${s === '+' ? 'text-emerald-500' : s === '−' ? 'text-rose-500' : s === '=' ? 'text-violet-500' : 'text-orange-500'}
+        ${SIGN_COLOR[s]}
         ${glow ? 'bg-yellow-100/70 dark:bg-yellow-400/10 ring-4 ring-yellow-300' : ''}`}
       aria-label={`The ${s} sign. Tap to hear what it means.`}
     >
@@ -186,6 +191,150 @@ function Blank({ scale }: { scale: Scale }) {
   );
 }
 
+
+// ---------- big-number pictures ----------
+
+/** A number as gold ten-rods and single cubes. Tap it to hear the number. */
+function TensBlocks({ n, scale }: { n: number; scale: Scale }) {
+  const cell = scale === 'lg' ? 13 : scale === 'md' ? 10 : 7;
+  const rods = Math.floor(n / 10);
+  const ones = n % 10;
+  const Cube = ({ gold }: { gold?: boolean }) => (
+    <span
+      style={{ width: cell, height: cell }}
+      className={`block rounded-[3px] border ${gold ? 'bg-amber-400 border-amber-600' : 'bg-sky-400 border-sky-600'}`}
+    />
+  );
+  return (
+    <motion.button
+      type="button"
+      onClick={() => { say(lineClip(numberName(n), 'word')); }}
+      whileTap={{ scale: 0.95 }}
+      className="flex items-end gap-1.5 p-1 rounded-2xl"
+      aria-label={`${rods} tens and ${ones} ones: ${numberName(n)}`}
+    >
+      {Array.from({ length: rods }, (_, r) => (
+        <span key={`r${r}`} className="flex flex-col gap-[2px]">
+          {Array.from({ length: 10 }, (_, i) => <Cube key={i} gold />)}
+        </span>
+      ))}
+      {ones > 0 && (
+        <span className="grid grid-cols-2 gap-[2px] ml-1 content-end" style={{ direction: 'rtl' }}>
+          {Array.from({ length: ones }, (_, i) => <Cube key={i} />)}
+        </span>
+      )}
+    </motion.button>
+  );
+}
+
+/** Equal groups: one plate per group, each with the same number of things. */
+function Groups({ emoji, groups, each, scale }: { emoji: string; groups: number; each: number; scale: Scale }) {
+  const size = scale === 'lg' ? 'text-3xl' : scale === 'md' ? 'text-2xl' : 'text-xl';
+  return (
+    <div className="flex flex-wrap justify-center gap-2" aria-label={`${groups} groups of ${each} ${emoji}`}>
+      {Array.from({ length: groups }, (_, g) => (
+        <motion.div
+          key={g}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ delay: g * 0.08, type: 'spring', stiffness: 260 }}
+          className="rounded-full bg-white dark:bg-slate-700 border-4 border-slate-200 dark:border-slate-500 shadow px-2.5 py-2 grid grid-cols-3 gap-0.5 place-items-center min-w-[3.5rem]"
+        >
+          {Array.from({ length: each }, (_, i) => <span key={i} className={`${size} leading-none`} aria-hidden>{emoji}</span>)}
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+/** A balance scale with a number sentence on each pan. */
+function BalanceScale({ left, right, scale, block }: { left: Term[]; right: Term[]; scale: Scale; block: number }) {
+  const pan = (terms: Term[]) => (
+    <div className="flex items-end gap-1 bg-amber-50 dark:bg-slate-700 border-4 border-amber-300 rounded-b-[2rem] rounded-t-lg px-3 pt-2 pb-3 shadow">
+      {terms.map((t, i) => <TermView key={i} term={t} scale="sm" block={block} />)}
+    </div>
+  );
+  return (
+    <div className="flex flex-col items-center" aria-label="A balance scale">
+      <div className="flex items-end gap-6 sm:gap-10">
+        {pan(left)}
+        {pan(right)}
+      </div>
+      <div className="w-full h-2.5 bg-slate-500 rounded-full -mt-1" />
+      <div className={`${scale === 'sm' ? 'w-8 h-8' : 'w-12 h-12'} bg-slate-500 [clip-path:polygon(50%_0,100%_100%,0_100%)]`} />
+    </div>
+  );
+}
+
+/** A shekel coin: 10 is gold, the rest are silver. */
+export function Coin({ v, scale = 'md' }: { v: number; scale?: Scale }) {
+  const size = scale === 'lg' ? 'w-24 h-24 text-3xl' : scale === 'md' ? 'w-20 h-20 text-2xl' : 'w-14 h-14 text-lg';
+  return (
+    <motion.button
+      type="button"
+      onClick={() => { say(lineClip(numberName(v), 'word')); }}
+      whileTap={{ scale: 0.9 }}
+      className={`${size} rounded-full flex flex-col items-center justify-center font-black shadow-md border-4
+        ${v === 10 ? 'bg-gradient-to-br from-yellow-200 to-amber-400 border-amber-500 text-amber-900' : 'bg-gradient-to-br from-slate-100 to-slate-300 border-slate-400 text-slate-700'}`}
+      aria-label={`${v} shekel coin`}
+    >
+      <span className="leading-none">{v}</span>
+      <span className="text-xs leading-none">₪</span>
+    </motion.button>
+  );
+}
+
+/** A clock face (or the time written out like 3:30). */
+export function ClockFace({ h, m, digital = false, size = 120 }: { h: number; m: number; digital?: boolean; size?: number }) {
+  if (digital) {
+    return (
+      <span className="font-black text-5xl tabular-nums bg-slate-900 text-lime-300 rounded-2xl px-4 py-2 shadow-md tracking-wider" aria-label={timeName(h, m)}>
+        {h}:{m === 0 ? '00' : '30'}
+      </span>
+    );
+  }
+  const hourAngle = ((h % 12) + m / 60) * 30;
+  const minuteAngle = m * 6;
+  const hand = (angle: number, len: number, w: number, color: string) => {
+    const rad = ((angle - 90) * Math.PI) / 180;
+    return <line x1="50" y1="50" x2={50 + len * Math.cos(rad)} y2={50 + len * Math.sin(rad)} stroke={color} strokeWidth={w} strokeLinecap="round" />;
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={timeName(h, m)}>
+      <circle cx="50" cy="50" r="46" fill="white" stroke="#334155" strokeWidth="5" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const rad = (((i + 1) * 30 - 90) * Math.PI) / 180;
+        return <text key={i} x={50 + 35 * Math.cos(rad)} y={50 + 35 * Math.sin(rad) + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#334155">{i + 1}</text>;
+      })}
+      {hand(hourAngle, 22, 6, '#e11d48')}
+      {hand(minuteAngle, 33, 4, '#0284c7')}
+      <circle cx="50" cy="50" r="4" fill="#334155" />
+    </svg>
+  );
+}
+
+const SHAPE_POINTS: Record<Exclude<ShapeName, 'circle'>, string> = {
+  triangle: '50,8 94,88 6,88',
+  square: '14,14 86,14 86,86 14,86',
+  rectangle: '4,26 96,26 96,74 4,74',
+  pentagon: '50,6 94,38 77,92 23,92 6,38',
+  hexagon: '27,8 73,8 96,50 73,92 27,92 4,50',
+  octagon: '32,4 68,4 96,32 96,68 68,96 32,96 4,68 4,32',
+};
+const SHAPE_FILL: Record<ShapeName, string> = {
+  circle: '#f472b6', triangle: '#fb923c', square: '#38bdf8', rectangle: '#a78bfa', pentagon: '#4ade80', hexagon: '#facc15', octagon: '#f87171',
+};
+
+export function ShapeView({ name, size = 110 }: { name: ShapeName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`a ${name}, ${SHAPE_SIDES[name]} sides`}>
+      {name === 'circle'
+        ? <circle cx="50" cy="50" r="44" fill={SHAPE_FILL[name]} stroke="#334155" strokeWidth="4" />
+        : <polygon points={SHAPE_POINTS[name]} fill={SHAPE_FILL[name]} stroke="#334155" strokeWidth="4" strokeLinejoin="round" />}
+    </svg>
+  );
+}
+
 /** One term, drawn. */
 export function TermView({ term, scale, block }: { term: Term; scale: Scale; block: number }) {
   switch (term.t) {
@@ -200,10 +349,20 @@ export function TermView({ term, scale, block }: { term: Term; scale: Scale; blo
       : <span className={`${LABEL_TEXT[scale]} font-black text-slate-500 dark:text-slate-300`}>{term.text}</span>;
     case 'clue': return <ClueCard term={term} scale={scale} />;
     case 'strip': return <Strip term={term} scale={scale} />;
+    case 'tens': return <TensBlocks n={term.n} scale={scale} />;
+    case 'groups': return <Groups emoji={term.emoji} groups={term.groups} each={term.each} scale={scale} />;
+    case 'scale': return <BalanceScale left={term.left} right={term.right} scale={scale} block={block} />;
+    case 'coin': return <Coin v={term.v} scale={scale} />;
+    case 'clock': return (
+      <button type="button" onClick={() => { say(lineClip(timeName(term.h, term.m), 'word')); }} aria-label={timeName(term.h, term.m)}>
+        <ClockFace h={term.h} m={term.m} digital={term.digital} size={scale === 'lg' ? 150 : scale === 'md' ? 120 : 80} />
+      </button>
+    );
+    case 'shape': return <ShapeView name={term.name} size={scale === 'lg' ? 150 : scale === 'md' ? 120 : 80} />;
   }
 }
 
-const termKey = (t: Term, i: number): string => `${i}:${t.t}:${'n' in t ? t.n : 's' in t ? t.s : 'text' in t ? t.text : ''}`;
+const termKey = (t: Term, i: number): string => `${i}:${t.t}:${'n' in t ? t.n : 's' in t ? t.s : 'text' in t ? t.text : 'v' in t ? t.v : 'name' in t ? t.name : 'h' in t ? `${t.h}:${t.m}` : ''}`;
 
 /** A row of terms: the picture of a problem, an equation, a riddle. Everything in it can be tapped. */
 export function TermRow({ terms, scale = 'md' }: { terms: Term[]; scale?: Scale }) {
@@ -236,7 +395,7 @@ export function OptionFace({ option, block }: { option: Option; block: number })
       return <NumberBuddy n={option.n} size={block} />;
     case 'sign':
       return (
-        <span className={`text-8xl font-black leading-none ${option.s === '+' ? 'text-emerald-500' : option.s === '−' ? 'text-rose-500' : option.s === '=' ? 'text-violet-500' : 'text-orange-500'}`}>
+        <span className={`text-8xl font-black leading-none ${SIGN_COLOR[option.s]}`}>
           {option.s}
         </span>
       );
@@ -247,15 +406,21 @@ export function OptionFace({ option, block }: { option: Option; block: number })
           <span className="text-3xl font-black text-slate-700 dark:text-slate-100">{option.text}</span>
         </span>
       );
+    case 'clock':
+      return <ClockFace h={option.h} m={option.m} digital={option.face === 'digital'} size={110} />;
+    case 'shape':
+      return <ShapeView name={option.name} size={100} />;
   }
 }
 
 export function optionLabel(o: Option): string {
   switch (o.t) {
-    case 'num': return `${NUMBER_TEXT[o.n]}`;
+    case 'num': return numberName(o.n);
     case 'buddy': return `Block Buddy ${o.n}`;
     case 'sign': return `The ${o.s} sign`;
     case 'word': return o.text;
+    case 'clock': return timeName(o.h, o.m);
+    case 'shape': return o.name;
   }
 }
 

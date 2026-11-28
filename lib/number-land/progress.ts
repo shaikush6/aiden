@@ -4,6 +4,12 @@ import { NUMBER_LEVELS, TOWNS } from './curriculum.ts'
 import { TOPIC_SIGNS } from './terms.ts'
 
 export interface NLLevelProgress { stars: number; plays: number }
+
+export type ArcadeMode = 'mix' | 'riddles' | 'puzzles' | 'speed'
+export const ARCADE_MODES: ArcadeMode[] = ['mix', 'riddles', 'puzzles', 'speed']
+/** The Math Arcade: the Mix It Up tier he reached, his best score in each game, and how many he has solved. */
+export interface ArcadeSave { tier: number; best: Record<ArcadeMode, number>; solved: number }
+const EMPTY_ARCADE: ArcadeSave = { tier: 1, best: { mix: 0, riddles: 0, puzzles: 0, speed: 0 }, solved: 0 }
 export interface NumberStat { right: number; wrong: number }
 
 export interface NLProgress {
@@ -19,16 +25,29 @@ export interface NLProgress {
   rocketBest: number | null
   celebratedTowns: string[]
   unlockAll: boolean
+  arcade: ArcadeSave
 }
 
 // v2 is the numeral-first journey. v1 (the reading-first version) is left untouched in the browser.
 const KEY = 'aiden-number-land-v2'
 const EMPTY: NLProgress = {
-  v: 2, levels: {}, buddies: [], signs: [], wordsRead: 0, numbers: {}, rocketBest: null, celebratedTowns: [], unlockAll: false,
+  v: 2, levels: {}, buddies: [], signs: [], wordsRead: 0, numbers: {}, rocketBest: null, celebratedTowns: [], unlockAll: false, arcade: EMPTY_ARCADE,
 }
 
 let current: NLProgress | null = null
 const listeners = new Set<() => void>()
+
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
+
+export function parseArcade(raw: unknown): ArcadeSave {
+  const a = (raw && typeof raw === 'object' ? raw : {}) as Partial<ArcadeSave>
+  const best = (a.best && typeof a.best === 'object' ? a.best : {}) as Partial<Record<ArcadeMode, unknown>>
+  return {
+    tier: Math.min(4, Math.max(1, count(a.tier) || 1)),
+    best: { mix: count(best.mix), riddles: count(best.riddles), puzzles: count(best.puzzles), speed: count(best.speed) },
+    solved: count(a.solved),
+  }
+}
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
@@ -54,6 +73,7 @@ export function parseNL(raw: unknown): NLProgress {
     rocketBest: typeof p.rocketBest === 'number' ? p.rocketBest : null,
     celebratedTowns: strings(p.celebratedTowns),
     unlockAll: Boolean(p.unlockAll),
+    arcade: parseArcade(p.arcade),
   }
 }
 
@@ -133,6 +153,20 @@ export function recordNumberRocket(seconds: number): boolean {
   return isBest
 }
 
+/** Arcade: remember the Mix It Up tier, so the next visit starts where he left off. */
+export function setArcadeTier(tier: number) {
+  const p = getNL()
+  if (p.arcade.tier !== tier) commit({ ...p, arcade: { ...p.arcade, tier } })
+}
+
+/** Arcade: count a solved question, and keep the best score for the game. Returns true for a new best. */
+export function recordArcade(mode: ArcadeMode, score: number, solved: number): boolean {
+  const p = getNL()
+  const isBest = score > p.arcade.best[mode]
+  commit({ ...p, arcade: { ...p.arcade, solved: p.arcade.solved + solved, best: isBest ? { ...p.arcade.best, [mode]: score } : p.arcade.best } })
+  return isBest
+}
+
 export function markTownCelebrated(townId: string) {
   const p = getNL()
   if (!p.celebratedTowns.includes(townId)) commit({ ...p, celebratedTowns: [...p.celebratedTowns, townId] })
@@ -173,9 +207,13 @@ export function resetNL() {
 
 export const isNLCompleted = (p: NLProgress, levelId: string): boolean => Boolean(p.levels[levelId])
 
-/** A level is open when it is the first, the one before it is done, or a grown-up unlocked everything. */
+/** A level is open when it is the first, the one before it is done, it starts a big-number town, or a grown-up unlocked everything. */
 export function isNLUnlocked(p: NLProgress, index: number): boolean {
   if (p.unlockAll || index === 0) return true
+  // The big-number towns are open from the start (he already knows the early towns): the first level of
+  // each one is always open, and inside a town the levels open one after another.
+  const level = NUMBER_LEVELS[index]
+  if (level?.big && NUMBER_LEVELS.findIndex(l => l.town === level.town) === index) return true
   const prev = NUMBER_LEVELS[index - 1]
   return Boolean(prev && p.levels[prev.id])
 }

@@ -12,6 +12,7 @@ import { planNumberLevel, type NStep } from '@/lib/number-land/plan';
 import { levelPrefetchItems } from '@/lib/number-land/prefetch';
 import { getNL, getServerNL, isNLUnlocked, subscribeNL } from '@/lib/number-land/progress';
 import { levelScript, type NLScript } from '@/lib/number-land/script';
+import Arcade from './Arcade';
 import BuddyBook from './BuddyBook';
 import ExplainProvider from './ExplainProvider';
 import NumberLevelPlayer from './NumberLevelPlayer';
@@ -20,6 +21,7 @@ import NumberMap from './NumberMap';
 type View =
   | { name: 'map' }
   | { name: 'book' }
+  | { name: 'arcade' }
   | { name: 'level'; level: NLevel; steps: NStep[]; script: NLScript; run: number };
 
 /** The words the Word Gym uses: everything he has met in the Reading Quest so far (at least the first levels). */
@@ -51,7 +53,7 @@ function NumberLandInner({ onPlaying }: { onPlaying?: (playing: boolean) => void
   useEffect(() => () => { stopMusic(); stopAudio(); }, []);
 
   // Tell the page when a level is on, so it can hide the extra switches and give the game more room.
-  const playing = view.name === 'level';
+  const playing = view.name === 'level' || view.name === 'arcade';
   useEffect(() => { onPlaying?.(playing); }, [playing, onPlaying]);
   useEffect(() => () => onPlaying?.(false), [onPlaying]);
 
@@ -82,5 +84,13 @@ function NumberLandInner({ onPlaying }: { onPlaying?: (playing: boolean) => void
     );
   }
   if (view.name === 'book') return <BuddyBook progress={progress} onBack={toMap} />;
-  return <NumberMap progress={progress} onPlay={play} onBook={() => { stopAudio(); setView({ name: 'book' }); }} />;
+  if (view.name === 'arcade') return <Arcade progress={progress} onBack={toMap} />;
+  return (
+    <NumberMap
+      progress={progress}
+      onPlay={play}
+      onBook={() => { stopAudio(); setView({ name: 'book' }); }}
+      onArcade={() => { stopAudio(); setView({ name: 'arcade' }); }}
+    />
+  );
 }

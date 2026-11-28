@@ -13,6 +13,7 @@ import { NARRATOR_VOICES, narrationLines, VOICE_HELLO, WORLD_NARRATION } from '.
 import { phonemeTtsTexts } from './phonemes.ts'
 import { spokenFragments } from './script.ts'
 import { numberLandScripts } from '../number-land/allowlist.ts'
+import { hebrewLines } from '../hebrew-quest/allowlist.ts'
 import { SIGN_IN_LINES, STARTING_POINT_LINES } from '../profile/welcome-lines.ts'
 
 /** How a line is voiced: Kit's teacher voice, the narrator, a single word, a made-up word, or a speech sound. */
@@ -104,7 +105,8 @@ export function collectQuestLines(): QuestLine[] {
     // Any word in the bank can be tapped for help or used as a distractor, so all are allowed.
     level.bank.forEach(w => out.push({ kind: 'word', text: w.say }))
   }
-  return out.flatMap(inEachVoice)
+  // The Hebrew quest's lines already name their Hebrew voice (Danit or Itamar).
+  return [...out.flatMap(inEachVoice), ...hebrewLines()]
 }
 
 /** Single words and made-up words are said by the guide voice too, so each one exists in every voice. */

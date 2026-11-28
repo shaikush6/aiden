@@ -23,6 +23,8 @@ const SIGNS: { s: Sign; meaning: string }[] = [
   { s: '=', meaning: 'the same as' },
   { s: '>', meaning: 'more than' },
   { s: '<', meaning: 'less than' },
+  { s: '×', meaning: 'groups of' },
+  { s: '÷', meaning: 'shared by' },
 ];
 
 /** Everything he has met: the Block Buddies (tap to count and hear a fact) and the signs (tap to be taught again). */

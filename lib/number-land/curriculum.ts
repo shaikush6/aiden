@@ -3,12 +3,14 @@
 // animated lesson before he is asked to use it, and reads number words as a side-quest in every town.
 import { LESSONS } from './lessons.ts'
 import type { ClueKind, Topic } from './terms.ts'
+import type { FamilyId } from './big/ids.ts'
 
 export type Token =
   | 'numMatch' | 'count' | 'build' | 'rocket' | 'rocketWord'
   | 'add' | 'addN' | 'sub' | 'subN' | 'missing'
   | 'more' | 'sign' | 'oddEven' | 'teenSum' | 'next' | 'before' | 'between' | 'skip' | 'double' | 'bond'
   | 'riddle' | 'story' | 'wordNum' | 'wordSign' | 'wordBond' | 'soundCompare'
+  | FamilyId
 
 export interface Town {
   id: string
@@ -37,6 +39,8 @@ export interface NLevel {
   /** Which clue types riddles in this level may use. */
   riddle?: ClueKind[]
   boss?: boolean
+  /** A big-number level (towns 9 and up): numerals to 100, built by the question families in big/. */
+  big?: true
 }
 
 export const TOWNS: Town[] = [
@@ -48,6 +52,12 @@ export const TOWNS: Town[] = [
   { id: 't6', name: 'Pairs Playground', emoji: '🎪', theme: 'from-teal-300 via-emerald-200 to-green-200 dark:from-teal-950 dark:via-slate-900 dark:to-slate-950', skill: 'Odd and even, doubles, and the pairs of numbers that make ten.' },
   { id: 't7', name: 'Detective Agency', emoji: '🔍', theme: 'from-slate-400 via-indigo-300 to-violet-300 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-950', skill: 'Spoken number riddles with clues, and number stories with animals.' },
   { id: 't8', name: 'Word Wizard Tower', emoji: '📖', theme: 'from-orange-300 via-red-200 to-rose-200 dark:from-orange-950 dark:via-slate-900 dark:to-slate-950', skill: 'Reading the number names, and splitting words into the first sound and the rest.' },
+  { id: 't9', name: 'Hundred Harbor', emoji: '⚓', theme: 'from-sky-300 via-cyan-200 to-teal-200 dark:from-sky-950 dark:via-slate-900 dark:to-slate-950', skill: 'Numbers to one hundred as tens and ones, jumping by tens, what comes next, and comparing big numbers.' },
+  { id: 't10', name: 'Speedy Sums', emoji: '⚡', theme: 'from-yellow-300 via-amber-200 to-orange-200 dark:from-yellow-950 dark:via-slate-900 dark:to-slate-950', skill: 'Adding and taking away to twenty in your head, using the make-a-ten trick, and missing numbers.' },
+  { id: 't11', name: 'Big Sums Bridge', emoji: '🌉', theme: 'from-indigo-300 via-blue-200 to-sky-200 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-950', skill: 'Adding and taking away tens, then two-digit numbers (23 + 14), then making a new ten (28 + 5).' },
+  { id: 't12', name: 'Times Town', emoji: '✖️', theme: 'from-rose-300 via-pink-200 to-fuchsia-200 dark:from-rose-950 dark:via-slate-900 dark:to-slate-950', skill: 'Equal groups and the times sign, times tables for 1 to 5 and 10, sharing fairly (÷) and halves.' },
+  { id: 't13', name: 'Puzzle Peaks', emoji: '🧩', theme: 'from-violet-300 via-purple-200 to-indigo-200 dark:from-violet-950 dark:via-slate-900 dark:to-slate-950', skill: 'Balance scales, missing signs, number patterns, brain teasers and big-number riddles.' },
+  { id: 't14', name: 'Market Street', emoji: '🛒', theme: 'from-emerald-300 via-lime-200 to-yellow-200 dark:from-emerald-950 dark:via-slate-900 dark:to-slate-950', skill: 'Counting coins (shekels), change at the shop, telling the time, and the sides of shapes.' },
 ]
 
 export const NUMBER_LEVELS: NLevel[] = [
@@ -89,6 +99,39 @@ export const NUMBER_LEVELS: NLevel[] = [
   { id: 'n28', town: 7, title: 'The Teen Names', icon: '📚', meets: [], learn: [], range: [11, 20], plan: ['wordNum', 'wordNum', 'wordNum', 'wordNum', 'rocketWord', 'wordNum', 'wordNum'] },
   { id: 'n29', town: 7, title: 'Split the Word', icon: '✂️', meets: [], learn: [], range: [1, 10], plan: ['wordBond', 'wordBond', 'wordBond', 'wordBond', 'wordBond', 'wordBond'] },
   { id: 'n30', town: 7, title: 'Word Wizard Champion', icon: '🏆', meets: [], learn: [], range: [1, 10], plan: ['wordBond', 'soundCompare', 'wordNum', 'soundCompare', 'rocketWord', 'wordBond', 'soundCompare'], boss: true },
+  // Town 9: Hundred Harbor (the big-number towns are open from the start: he already knows the early ones)
+  { id: 'n31', town: 8, big: true, title: 'Tens and Ones', icon: '🧱', meets: [], learn: ['tens'], range: [11, 99], plan: ['tensRead', 'tensRead', 'tensMake', 'tensRead', 'tensMake', 'tensMake', 'tensRead'] },
+  { id: 'n32', town: 8, big: true, title: 'Jump by Tens', icon: '🦘', meets: [], learn: [], range: [1, 99], plan: ['count10', 'tensMake', 'count10', 'tensRead', 'count10', 'count10'] },
+  { id: 'n33', town: 8, big: true, title: 'All the Way to 100', icon: '💯', meets: [], learn: [], range: [10, 100], plan: ['bigNext', 'bigCompare', 'bigNext', 'bigCompare', 'bigNext', 'bigCompare', 'bigNext'] },
+  { id: 'n34', town: 8, big: true, title: 'Harbor Champion', icon: '⚓', meets: [], learn: [], range: [10, 100], plan: ['tensRead', 'count10', 'bigCompare', 'bigNext', 'tensMake', 'bigCompare', 'count10', 'bigNext'], boss: true },
+  // Town 10: Speedy Sums
+  { id: 'n35', town: 9, big: true, title: 'Make a Ten', icon: '⚡', meets: [], learn: ['bridge'], range: [1, 20], plan: ['add20', 'add20', 'add20', 'add20', 'add20', 'add20'] },
+  { id: 'n36', town: 9, big: true, title: 'Take Away to Twenty', icon: '🔙', meets: [], learn: [], range: [1, 20], plan: ['sub20', 'sub20', 'sub20', 'sub20', 'sub20', 'sub20'] },
+  { id: 'n37', town: 9, big: true, title: 'Mystery Numbers', icon: '❓', meets: [], learn: [], range: [1, 20], plan: ['missing20', 'missing20', 'add20', 'missing20', 'sub20', 'missing20'] },
+  { id: 'n38', town: 9, big: true, title: 'Lightning Round', icon: '🌩️', meets: [], learn: [], range: [1, 20], plan: ['add20', 'sub20', 'missing20', 'add20', 'sub20', 'missing20', 'add20'], boss: true },
+  // Town 11: Big Sums Bridge
+  { id: 'n39', town: 10, big: true, title: 'Adding Tens', icon: '🔟', meets: [], learn: ['bigAdd'], range: [10, 100], plan: ['addTens', 'addTens', 'subTens', 'addTens', 'subTens', 'subTens'] },
+  { id: 'n40', town: 10, big: true, title: 'Tens and Ones Together', icon: '🌉', meets: [], learn: [], range: [10, 100], plan: ['add2d1', 'add2d1', 'add2d2', 'add2d1', 'add2d2', 'add2d2'] },
+  { id: 'n41', town: 10, big: true, title: 'Taking Away Big', icon: '🏗️', meets: [], learn: [], range: [10, 100], plan: ['sub2d1', 'sub2d1', 'sub2d2', 'subTens', 'sub2d2', 'sub2d1'] },
+  { id: 'n42', town: 10, big: true, title: 'Bridge Builder', icon: '👷', meets: [], learn: [], range: [10, 100], plan: ['add2d2', 'sub2d2', 'add2dR', 'addTens', 'add2dR', 'sub2d1', 'add2dR'], boss: true },
+  // Town 12: Times Town
+  { id: 'n43', town: 11, big: true, title: 'Equal Groups', icon: '🍪', meets: [], learn: ['times'], range: [1, 30], plan: ['groups', 'groups', 'groups', 'times', 'groups', 'times'] },
+  { id: 'n44', town: 11, big: true, title: 'Times Tables', icon: '✖️', meets: [], learn: [], range: [1, 100], plan: ['times', 'times', 'times', 'groups', 'times', 'times'] },
+  { id: 'n45', town: 11, big: true, title: 'Sharing Fairly', icon: '🤝', meets: [], learn: ['share'], range: [1, 50], plan: ['share', 'share', 'share', 'divide', 'share', 'divide'] },
+  { id: 'n46', town: 11, big: true, title: 'Halves', icon: '🌗', meets: [], learn: ['half'], range: [1, 100], plan: ['half', 'half', 'half', 'half', 'half', 'half'] },
+  { id: 'n47', town: 11, big: true, title: 'Times Champion', icon: '🏆', meets: [], learn: [], range: [1, 100], plan: ['times', 'divide', 'half', 'groups', 'times', 'share', 'divide'], boss: true },
+  // Town 13: Puzzle Peaks
+  { id: 'n48', town: 12, big: true, title: 'Balance Scales', icon: '⚖️', meets: [], learn: ['balance'], range: [1, 20], plan: ['balance', 'balance', 'balance', 'balance', 'balance', 'balance'] },
+  { id: 'n49', town: 12, big: true, title: 'Missing Signs', icon: '❔', meets: [], learn: [], range: [1, 100], plan: ['missSign', 'missSign', 'balance', 'missSign', 'missSign', 'missSign'] },
+  { id: 'n50', town: 12, big: true, title: 'Number Patterns', icon: '🧩', meets: [], learn: ['pattern'], range: [0, 100], plan: ['pattern', 'pattern', 'pattern', 'pattern', 'pattern', 'pattern'] },
+  { id: 'n51', town: 12, big: true, title: 'Brain Teasers', icon: '🧠', meets: [], learn: ['teaser'], range: [0, 100], plan: ['teaser', 'teaser', 'teaser', 'bigRiddle', 'teaser', 'teaser'] },
+  { id: 'n52', town: 12, big: true, title: 'Riddle Master', icon: '🕵️', meets: [], learn: [], range: [0, 100], plan: ['bigRiddle', 'balance', 'teaser', 'pattern', 'bigRiddle', 'missSign', 'teaser'], boss: true },
+  // Town 14: Market Street
+  { id: 'n53', town: 13, big: true, title: 'Counting Coins', icon: '🪙', meets: [], learn: ['money'], range: [1, 50], plan: ['coins', 'coins', 'coins', 'coins', 'coins', 'coins'] },
+  { id: 'n54', town: 13, big: true, title: 'At the Shop', icon: '🛍️', meets: [], learn: [], range: [0, 20], plan: ['shop', 'coins', 'shop', 'shop', 'coins', 'shop'] },
+  { id: 'n55', town: 13, big: true, title: 'Tell the Time', icon: '🕒', meets: [], learn: ['clock'], range: [1, 12], plan: ['clock', 'clock', 'clock', 'clock', 'clock', 'clock'] },
+  { id: 'n56', town: 13, big: true, title: 'Shape Hunt', icon: '🔷', meets: [], learn: ['shapes'], range: [0, 8], plan: ['shape', 'shape', 'shape', 'shape', 'shape', 'shape'] },
+  { id: 'n57', town: 13, big: true, title: 'Market Champion', icon: '🏪', meets: [], learn: [], range: [0, 50], plan: ['coins', 'clock', 'shape', 'shop', 'clock', 'coins', 'shape'], boss: true },
 ]
 
 const BY_ID = new Map(NUMBER_LEVELS.map(l => [l.id, l]))

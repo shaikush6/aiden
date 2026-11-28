@@ -7,8 +7,9 @@ import {
   type HebrewLetter, type HebrewWord,
 } from '@/lib/hebrew-data';
 import { speakText } from '@/lib/speech';
+import HebrewQuest from '@/components/hebrew-quest/HebrewQuest';
 
-type SubMode = 'LETTERS' | 'WORDS' | 'COMPARE';
+type SubMode = 'READ' | 'LETTERS' | 'WORDS' | 'COMPARE';
 
 // Map each light card colour to a muted dark-mode equivalent.
 const DARK_CARD_BG: Record<string, string> = {
@@ -266,13 +267,14 @@ function CompareMode() {
 
 // ── Main ───────────────────────────────────────────────────────────
 const SUB_MODES: { id: SubMode; label: string; emoji: string }[] = [
+  { id: 'READ',    label: 'קְרִיאָה', emoji: '📖' },
   { id: 'LETTERS', label: 'LETTERS', emoji: 'א' },
   { id: 'WORDS',   label: 'WORDS',   emoji: '💬' },
   { id: 'COMPARE', label: 'HEB vs ENG', emoji: '↔️' },
 ];
 
 export default function HebrewTab() {
-  const [subMode, setSubMode] = useState<SubMode>('LETTERS');
+  const [subMode, setSubMode] = useState<SubMode>('READ');
 
   return (
     <div dir="rtl" lang="he" className="flex flex-col gap-4 p-4 pb-8">
@@ -283,7 +285,7 @@ export default function HebrewTab() {
           <motion.button key={m.id} whileTap={{ scale: 0.92 }}
             onClick={() => {
               setSubMode(m.id);
-              speakText(m.id === 'LETTERS' ? 'Hebrew letters!' : m.id === 'WORDS' ? 'Hebrew words!' : 'Compare Hebrew and English!');
+              if (m.id !== 'READ') speakText(m.id === 'LETTERS' ? 'Hebrew letters!' : m.id === 'WORDS' ? 'Hebrew words!' : 'Compare Hebrew and English!');
             }}
             className={`flex-1 py-3 rounded-xl font-black text-xs shadow flex flex-col items-center gap-1 transition-all
               ${subMode === m.id ? 'bg-blue-600 text-white scale-105 shadow-md' : 'bg-white/80 dark:bg-slate-700 text-blue-700 dark:text-blue-400'}`}>
@@ -298,6 +300,7 @@ export default function HebrewTab() {
         <motion.div key={subMode}
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.2 }}>
+          {subMode === 'READ'    && <HebrewQuest />}
           {subMode === 'LETTERS' && <LettersMode />}
           {subMode === 'WORDS'   && <WordsMode />}
           {subMode === 'COMPARE' && <CompareMode />}

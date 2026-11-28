@@ -5,7 +5,22 @@
 export const ELEVEN_VOICES: Record<string, string> = {
   frankie: '7li2FesTkwg1glJviKzT', // Frankie, Friendly Instructor (American woman)
   todd: 'g14YnDYCsy3k7XLlcKlO',    // Todd, Clear, Engaging and Educational (American man)
+  // The Hebrew quest's native Israeli voices (ElevenLabs Voice Library; they must be in "My Voices").
+  danit: 's0T0DT6EAPeX57MQpn3I',   // Danit, Natural Israeli Hebrew (woman)
+  itamar: 'l7Q9rbdCC6j3J5dNlOOg',  // Itamar, Israeli Hebrew Narrator (man)
 }
+
+/** Hebrew needs a model that speaks it: eleven_v4 reads nikud and pronounces Israeli Hebrew. */
+const HEBREW_MODEL = 'eleven_v4'
+const HEBREW = /[\u0590-\u05FF]/
+
+/** v3/v4 take no speed setting; syllables and words are steadier (higher stability) than sentences. */
+const HEBREW_STYLE = {
+  line: { stability: 0.5, similarity_boost: 0.8 },
+  narration: { stability: 0.5, similarity_boost: 0.8 },
+  word: { stability: 1.0, similarity_boost: 0.8 },
+  alien: { stability: 1.0, similarity_boost: 0.8 },
+} as const
 
 const MODEL = 'eleven_multilingual_v2'
 const OUTPUT = 'mp3_44100_128'
@@ -31,13 +46,15 @@ export async function elevenSpeak(voice: string, text: string, kind: ElevenKind,
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=${OUTPUT}`, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({
-        text,
-        model_id: MODEL,
-        language_code: 'en',
-        // ElevenLabs accepts speeds from 0.7 to 1.2.
-        voice_settings: { ...ELEVEN_STYLE[kind], ...(speed ? { speed: Math.min(1.2, Math.max(0.7, speed)) } : {}) },
-      }),
+      body: JSON.stringify(HEBREW.test(text)
+        ? { text, model_id: HEBREW_MODEL, language_code: 'he', voice_settings: HEBREW_STYLE[kind] }
+        : {
+            text,
+            model_id: MODEL,
+            language_code: 'en',
+            // ElevenLabs accepts speeds from 0.7 to 1.2.
+            voice_settings: { ...ELEVEN_STYLE[kind], ...(speed ? { speed: Math.min(1.2, Math.max(0.7, speed)) } : {}) },
+          }),
       signal: AbortSignal.timeout(20_000),
       cache: 'no-store',
     })

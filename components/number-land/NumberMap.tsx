@@ -19,6 +19,7 @@ interface Props {
   progress: NLProgress;
   onPlay: (level: NLevel) => void;
   onBook: () => void;
+  onArcade: () => void;
 }
 
 const OFFSETS = ['-translate-x-16 sm:-translate-x-28', 'translate-x-0', 'translate-x-16 sm:translate-x-28', 'translate-x-0', '-translate-x-16 sm:-translate-x-28'];
@@ -34,11 +35,13 @@ function dayNumber(): number {
   return Math.floor(Date.now() / 86_400_000);
 }
 
-export default function NumberMap({ progress, onPlay, onBook }: Props) {
+export default function NumberMap({ progress, onPlay, onBook, onArcade }: Props) {
   const nextIdx = nextNLIndex(progress);
   const nextLevel = NUMBER_LEVELS[nextIdx];
   const firstVisit = Object.keys(progress.levels).length === 0;
   const currentRef = useRef<HTMLButtonElement | null>(null);
+  const bigRef = useRef<HTMLDivElement | null>(null);
+  const firstBigTown = NUMBER_LEVELS.find(l => l.big)?.town ?? TOWNS.length;
   const { lit, run } = useCounting();
 
   // A town opened by finishing the one before it gets a one-time celebration.
@@ -66,7 +69,7 @@ export default function NumberMap({ progress, onPlay, onBook }: Props) {
       <div className="flex flex-wrap justify-center gap-3">
         <Stat icon="⭐" value={stars} label="stars" />
         <Stat icon="🧱" value={met.length} label={`of ${MAX_NUMBER + 1} buddies`} />
-        <Stat icon="➕" value={progress.signs.length} label="of 5 signs" />
+        <Stat icon="➕" value={progress.signs.length} label="of 7 signs" />
         <Stat icon="📚" value={progress.wordsRead} label="words read" />
         <motion.button
           type="button"
@@ -78,6 +81,29 @@ export default function NumberMap({ progress, onPlay, onBook }: Props) {
           📖 <span className="text-sm">MY BOOK</span>
         </motion.button>
         <SoundSwitches />
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          whileHover={{ scale: 1.04 }}
+          animate={{ boxShadow: ['0 0 0px rgba(250,204,21,0)', '0 0 24px rgba(250,204,21,0.8)', '0 0 0px rgba(250,204,21,0)'] }}
+          transition={{ duration: 2.2, repeat: Infinity }}
+          onClick={onArcade}
+          className="rounded-3xl bg-gradient-to-br from-fuchsia-500 to-violet-600 border-b-8 border-violet-800 px-6 py-4 font-black text-white text-2xl flex items-center gap-3"
+        >
+          🕹️ MATH ARCADE
+        </motion.button>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          whileHover={{ scale: 1.04 }}
+          onClick={() => bigRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+          className="rounded-3xl bg-gradient-to-br from-sky-400 to-cyan-500 border-b-8 border-cyan-700 px-6 py-4 font-black text-white text-2xl flex items-center gap-3"
+        >
+          🚀 BIG KID TOWNS
+        </motion.button>
       </div>
 
       {today !== null && (
@@ -100,7 +126,14 @@ export default function NumberMap({ progress, onPlay, onBook }: Props) {
         const levels = NUMBER_LEVELS.filter(l => l.town === t);
         const open = levels.some(l => isNLUnlocked(progress, NUMBER_LEVELS.indexOf(l)));
         return (
-          <section key={town.id} className={`rounded-[2rem] bg-gradient-to-br ${town.theme} shadow-lg p-4 sm:p-6 ${open ? '' : 'opacity-60 grayscale-[40%]'}`}>
+          <div key={town.id} className="flex flex-col gap-5">
+          {t === firstBigTown && (
+            <div ref={bigRef} className="scroll-mt-4 rounded-[2rem] bg-gradient-to-r from-sky-500 to-violet-600 px-6 py-5 shadow-lg text-white">
+              <p className="font-black text-3xl">🚀 Big Kid Towns</p>
+              <p className="font-bold text-lg text-white/90">Numbers to one hundred, big sums, times, puzzles, money and time. Every town is open: start anywhere!</p>
+            </div>
+          )}
+          <section className={`rounded-[2rem] bg-gradient-to-br ${town.theme} shadow-lg p-4 sm:p-6 ${open ? '' : 'opacity-60 grayscale-[40%]'}`}>
             <div className="flex items-center gap-3 mb-2">
               <span className="text-5xl" aria-hidden>{town.emoji}</span>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white leading-tight">{t + 1}. {town.name}</h2>
@@ -155,6 +188,7 @@ export default function NumberMap({ progress, onPlay, onBook }: Props) {
               })}
             </div>
           </section>
+          </div>
         );
       })}
 

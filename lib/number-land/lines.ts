@@ -107,6 +107,36 @@ export const TOWN_NARRATION: Record<string, TownNarration> = {
     arrive: 'Welcome to Word Wizard Tower, explorer! Today we read the names of the numbers, and split words like a real wizard. Let’s go!',
     complete: 'You are a Word Wizard champion! You can count, add, take away, solve mysteries, and read! What a superstar!',
   },
+  t9: {
+    kit: 'Welcome to Hundred Harbor! Here the numbers go all the way to one hundred.',
+    arrive: 'Ahoy, explorer! Welcome to Hundred Harbor, where the big numbers dock. Every big number is gold ten-rods and some ones. Let’s sail to one hundred!',
+    complete: 'You sailed all the way to one hundred! Next stop: Speedy Sums, where your brain goes super fast!',
+  },
+  t10: {
+    kit: 'Welcome to Speedy Sums! Let us add and take away to twenty, super fast.',
+    arrive: 'Zoom zoom, explorer! Welcome to Speedy Sums. Here you add and take away in your head, with a secret trick: make a ten first!',
+    complete: 'Lightning fast! Now cross the Big Sums Bridge, where we add really big numbers!',
+  },
+  t11: {
+    kit: 'Welcome to Big Sums Bridge! Here we add and take away big numbers.',
+    arrive: 'Welcome to Big Sums Bridge, explorer! Tens go with tens, and ones go with ones. Let’s build a bridge out of big numbers!',
+    complete: 'The bridge is built! Next, visit Times Town, where groups of things multiply!',
+  },
+  t12: {
+    kit: 'Welcome to Times Town! Equal groups, times, sharing, and halves.',
+    arrive: 'Welcome to Times Town, explorer! Here, things come in equal groups, and you will learn the times sign and the divide sign!',
+    complete: 'You are a times champion! Now climb Puzzle Peaks, where the trickiest puzzles live!',
+  },
+  t13: {
+    kit: 'Welcome to Puzzle Peaks! Scales, patterns, riddles, and brain teasers.',
+    arrive: 'Welcome to Puzzle Peaks, explorer! Balance scales, missing signs, number patterns, and brain teasers. Put on your thinking cap!',
+    complete: 'You solved every puzzle on the peaks! One more stop: Market Street, where we shop and tell the time!',
+  },
+  t14: {
+    kit: 'Welcome to Market Street! Coins, the shop, the clock, and shapes.',
+    arrive: 'Welcome to Market Street, explorer! Count your coins, buy treats at the shop, tell the time, and hunt for shapes!',
+    complete: 'You did it all, explorer! Numbers to one hundred, big sums, times, puzzles, money and time. You are a true math superstar!',
+  },
 }
 
 export const MISSION_START_NL = [

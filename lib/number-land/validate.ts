@@ -18,8 +18,10 @@ import { buddyLayout } from './buddy.ts'
 import { questionScripts } from './speech.ts'
 import type { ChooseStep, NStep } from './steps.ts'
 import { TOPIC_SIGNS, optionKey, type Sign, type Term, type Topic } from './terms.ts'
-import { LEXICON, MATH_WORDS, MAX_NUMBER, NUMBER_ENTRIES, NUMBER_TEXT } from './words.ts'
+import { BIG_MAX, LEXICON, MATH_WORDS, MAX_NUMBER, NUMBER_ENTRIES, NUMBER_TEXT } from './words.ts'
 import { canSplit } from './word-bonds.ts'
+import { validateBig } from './big/validate.ts'
+import { BIG_LESSONS } from './big/lessons.ts'
 import { tokenKeys } from './speech.ts'
 
 const EXPECTED = [
@@ -123,7 +125,9 @@ export function validateNumberLand(): string[] {
     lesson.beats.forEach((b, i) => {
       b.terms.forEach(t => {
         if (t.t === 'sign' && !signs.has(t.s) && when >= 0) err(`lesson ${topic} beat ${i + 1} shows "${t.s}" before it is taught`)
-        if ((t.t === 'num' || t.t === 'buddy') && (t.n < 0 || t.n > MAX_NUMBER)) err(`lesson ${topic} beat ${i + 1} uses ${t.n}`)
+        const top = topic in BIG_LESSONS ? BIG_MAX : MAX_NUMBER
+        if ((t.t === 'num' || t.t === 'buddy' || t.t === 'tens') && (t.n < 0 || t.n > top)) err(`lesson ${topic} beat ${i + 1} uses ${t.n}`)
+        if (t.t === 'buddy' && topic in BIG_LESSONS) err(`lesson ${topic} beat ${i + 1} draws a Block Buddy (big lessons use tens blocks)`)
         if (t.t === 'word' && !LEXICON.has(t.text)) err(`lesson ${topic} shows the word "${t.text}", which is not in the lexicon`)
       })
     })
@@ -144,6 +148,8 @@ export function validateNumberLand(): string[] {
   const banks: ParsedWord[][] = [[...LEVELS[0].bank.values()], [...LEVELS[Math.min(20, LEVELS.length - 1)].bank.values()]]
 
   NUMBER_LEVELS.forEach((level, index) => {
+    // The big-number levels have their own, stricter checks (validateBig, below).
+    if (level.big) return
     const known = knownNumbersAt(index)
     const topics = knownTopicsAt(index)
     const signsKnown = new Set<Sign>([...topics].flatMap(t => TOPIC_SIGNS[t] ?? []))
@@ -219,7 +225,7 @@ export function validateNumberLand(): string[] {
             if (right.t !== 'word' || right.text !== want) at(`${what}: ${n} should be ${want}`)
           } else if (s.topic === 'numerals') {
             const a = termValue(s.prompt[0])
-            if (right.t === 'sign' || right.t === 'word' || a === null || right.n !== a) at(`${what}: the card does not match ${a}`)
+            if ((right.t !== 'num' && right.t !== 'buddy') || a === null || right.n !== a) at(`${what}: the card does not match ${a}`)
           } else if (s.prompt[0]?.t === 'word') {
             const w = s.prompt[0]
             if (w.t === 'word' && right.t === 'num') { if (NUMBER_TEXT[right.n] !== w.text) at(`${what}: "${w.text}" is not ${right.n}`) }
@@ -290,6 +296,9 @@ export function validateNumberLand(): string[] {
       }
     }
   })
+
+  // The big-number towns and the Math Arcade.
+  errors.push(...validateBig((script, what, at) => scriptOk(script, what, at)))
 
   // Level intros and outros, in Kit's voice and in the narrator's voice.
   const lineOk = (script: string, narrator: boolean): boolean => spokenFragments(script).every(frag =>

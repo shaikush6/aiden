@@ -55,6 +55,20 @@ export function numberWord(n: number): ParsedWord {
 
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** Highest number the big-number towns and the Math Arcade use. */
+export const BIG_MAX = 100
+
+const TENS_NAMES = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+
+/** The spoken name of any number from 0 to 100: 7 is "seven", 47 is "forty-seven". */
+export function numberName(n: number): string {
+  if (n <= MAX_NUMBER) return NUMBER_TEXT[n]
+  if (n === 100) return 'one hundred'
+  const t = Math.floor(n / 10)
+  const o = n % 10
+  return o === 0 ? TENS_NAMES[t] : `${TENS_NAMES[t]}-${NUMBER_TEXT[o]}`
+}
+
 // ---------- math words (introduced by the journey) ----------
 
 const MATH_DEFS: Record<string, Def> = {

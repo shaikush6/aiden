@@ -27,6 +27,9 @@ export interface ChooseStep {
   numbers: number[]
   /** Number words the child reads, for the "words read" counter. */
   words: number
+  /** Big-number questions: which family built it and from what, so the checker can solve it again on its own. */
+  family?: string
+  params?: number[]
 }
 
 export type NStep =
