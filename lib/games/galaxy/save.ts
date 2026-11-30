@@ -1,5 +1,5 @@
-// Galaxy Command's own save. Same key and shape as the original Laser Blaster save
-// (components/space/laser-blaster/types.ts), so old progress carries over, the hub keeps reading
+// Galaxy Command's own save. Same key and shape as the old Laser Blaster save, so old progress
+// carries over, the hub keeps reading
 // highScore from it and profile sync (lib/profile/client.ts) keeps working unchanged.
 import type { WeaponId, ZoneOutcome } from './types.ts';
 
