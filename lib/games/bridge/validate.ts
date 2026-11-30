@@ -3,7 +3,7 @@
 // must always finish, the tray must fit on screen with big targets, and the lines must be speakable.
 import {
   ANIMALS, HEAT_MAX, LEVELS, LOG_COLORS, MAX_LOG, ROUND_RIVERS, adapt, finish, generateRiver, judge, leftToFill, slotsLeft,
-  starsFor, stockOf, type Rand, type River,
+  starsFor, stockLeft, stockOf, type Rand, type River,
 } from './logic.ts'
 import { HIT_MIN, LANDSCAPE, PORTRAIT, ROW_H, gapBox, layoutTray } from './layout.ts'
 import { EXTRA, LINES, PRAISE } from '../lines/bridge.ts'
@@ -51,12 +51,15 @@ function checkRiver(r: River, lv: number, at: string, out: string[]) {
 }
 
 /** A child tapping random logs: every accepted log keeps the bridge finishable, and he always gets there. */
+// It keeps the tray the way the game does (a count per tray log, null = unlimited) and reads the stock
+// through stockLeft, the same path the game uses, so a bad conversion there shows up here.
 function randomPlayer(r: River, rng: Rand, at: string, out: string[]) {
-  const stock = stockOf(r.tray)
+  const counts: Record<string, number | null> = Object.fromEntries(r.tray.map(t => [t.id, t.count]))
   const placed: number[] = []
   for (let step = 0; step < 200; step++) {
     const rem = leftToFill(r, placed)
     if (rem === 0) return
+    const stock = stockLeft(r.tray, counts)
     const options = r.tray.filter(t => stock[t.len] > 0)
     const good = options.filter(t => { const v = judge(r, placed, stock, t.len).kind; return v === 'fits' || v === 'partial' })
     if (!good.length) { out.push(`${at}: dead end at ${placed.join('+')} (no log fits)`); return }
@@ -64,6 +67,8 @@ function randomPlayer(r: River, rng: Rand, at: string, out: string[]) {
     const v = judge(r, placed, stock, pick.len)
     if (v.kind === 'fits' || v.kind === 'partial') {
       placed.push(pick.len)
+      const c = counts[pick.id]
+      if (c !== null) counts[pick.id] = c - 1
       stock[pick.len]--
       if (v.kind === 'partial' && !finish(leftToFill(r, placed), slotsLeft(r, placed), stock)) out.push(`${at}: accepted a log that leads nowhere`)
       if (v.kind === 'fits' && (leftToFill(r, placed) !== 0 || (r.logs !== null && placed.length !== r.logs))) out.push(`${at}: "fits" but not done`)

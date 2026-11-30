@@ -12,7 +12,7 @@ import { sfx } from '@/lib/sfx';
 import { LINES, PRAISE } from '@/lib/games/lines/bridge';
 import {
   ANIMALS, HEAT_START, ROUND_RIVERS, adapt, bridgePoints, finish, generateRiver, judge, leftToFill, levelDef, shuffle,
-  slotsLeft, starsFor, stockOf, type Heat, type River, type Stock,
+  slotsLeft, starsFor, stockLeft, type Heat, type River, type Stock,
 } from '@/lib/games/bridge/logic';
 import { LOG_H, ROW_H, TRAY_LOG_H, frameFor, gapBox, layoutTray, type Frame } from '@/lib/games/bridge/layout';
 import type { GameProps } from '@/lib/games/types';
@@ -66,7 +66,7 @@ const num = (n: number) => lineClip(numberName(n), 'word');
 const speak = (...parts: SayPart[]) => { say(...parts).catch(() => false); };
 const total = (a: readonly number[]) => a.reduce((s, n) => s + n, 0);
 const countsOf = (river: River) => Object.fromEntries(river.tray.map(t => [t.id, t.count]));
-const stockNow = (g: GameState): Stock => stockOf((g.river?.tray ?? []).map(t => ({ len: t.len, count: g.counts[t.id] ?? 0 })));
+const stockNow = (g: GameState): Stock => stockLeft(g.river?.tray ?? [], g.counts);
 
 /** Where things stand on the logical stage for a river. */
 function spots(frame: Frame, river: River) {

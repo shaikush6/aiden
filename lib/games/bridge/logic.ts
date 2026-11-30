@@ -78,6 +78,11 @@ export function stockOf(tray: readonly { len: number; count: number | null }[]):
   return s
 }
 
+/** What is left in the tray, from how many of each log remain (null = unlimited, a missing id = none). */
+export function stockLeft(tray: readonly TrayLog[], counts: Readonly<Record<string, number | null>>): Stock {
+  return stockOf(tray.map(t => ({ len: t.len, count: t.id in counts ? counts[t.id] : 0 })))
+}
+
 /** The part of the gap still open. */
 export function leftToFill(river: River, placed: readonly number[]): number {
   return river.gap - sum(river.pre) - sum(placed)
