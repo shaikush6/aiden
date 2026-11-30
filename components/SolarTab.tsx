@@ -2,7 +2,9 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { loadSave } from '@/components/space/laser-blaster/types';
+import GameShell from '@/components/games/GameShell';
+import GamesHub from '@/components/games/GamesHub';
+import type { GameDef } from '@/lib/games/types';
 import dynamic from 'next/dynamic';
 import { PLANETS, FUN_FACTS, type Planet } from '@/lib/solar-data';
 import { speakText } from '@/lib/speech';
@@ -18,13 +20,6 @@ const SolarSystem3D = dynamic(() => import('@/components/SolarSystem3D'), {
 });
 
 // New game components (browser-only)
-const LaserBlasterGame = dynamic(() => import('@/components/space/laser-blaster'), { ssr: false });
-const OrbitBuilderGame = dynamic(() => import('@/components/space/OrbitBuilder'), { ssr: false });
-const ConstellationGame = dynamic(() => import('@/components/space/ConstellationConnect'), { ssr: false });
-const DayNightLab = dynamic(() => import('@/components/space/DayNightLab'), { ssr: false });
-const RocketCount = dynamic(() => import('@/components/space/RocketCount'), { ssr: false });
-const PlanetSorter = dynamic(() => import('@/components/space/PlanetSorter'), { ssr: false });
-const SpaceMemory = dynamic(() => import('@/components/space/SpaceMemory'), { ssr: false });
 
 function PlanetInfoPanel({ planet, onClose }: { planet: Planet; onClose: () => void }) {
   const handleRead = useCallback(() => {
@@ -123,8 +118,7 @@ function PlanetInfoPanel({ planet, onClose }: { planet: Planet; onClose: () => v
 // SECTION NAV
 // ============================================================================
 
-type SpaceSection = 'LOOK' | 'BUILD' | 'PLAY' | 'FLY';
-type SpaceGame = 'laser' | 'orbit' | 'constellation' | 'daynight' | 'rocket' | 'sorter' | 'memory' | null;
+type SpaceSection = 'LOOK' | 'PLAY';
 
 interface SectionDef {
   id: SpaceSection;
@@ -137,9 +131,7 @@ interface SectionDef {
 
 const SECTIONS: SectionDef[] = [
   { id: 'LOOK', label: 'PLANETS', emoji: '🔭', activeBg: 'bg-indigo-600', intro: 'Tap a planet to visit it!' },
-  { id: 'BUILD', label: 'BUILD', emoji: '🏗️', activeBg: 'bg-emerald-600', intro: 'Build the solar system. Pick a game!' },
   { id: 'PLAY', label: 'GAMES', emoji: '🎮', activeBg: 'bg-purple-600', intro: 'Space games! Pick one to play.' },
-  { id: 'FLY', label: 'LAB', emoji: '🧪', activeBg: 'bg-orange-600', intro: 'Welcome to the space lab. Pick an experiment!' },
 ];
 
 /** The title row of a section: what it is, and a button to hear it. */
@@ -162,47 +154,9 @@ function SectionTitle({ title, intro }: { title: string; intro: string }) {
   );
 }
 
-// One card per game: a big picture, the name, what you do, and a clear PLAY button.
-function GameCard({
-  emoji,
-  title,
-  subtitle,
-  tint,
-  badge,
-  onClick,
-}: {
-  emoji: string;
-  title: string;
-  subtitle: string;
-  /** Tailwind gradient + border classes. */
-  tint: string;
-  badge?: string;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      whileTap={{ scale: 0.96 }}
-      whileHover={{ scale: 1.03 }}
-      onClick={onClick}
-      className={`relative flex flex-col items-center gap-2 rounded-3xl p-5 border-2 shadow-xl text-center bg-gradient-to-br ${tint}`}
-    >
-      {badge && <span className="absolute top-3 right-3 bg-yellow-300 text-yellow-950 text-xs font-black rounded-full px-2 py-1">{badge}</span>}
-      <motion.span className="text-6xl" animate={{ y: [0, -5, 0] }} transition={{ duration: 2.2, repeat: Infinity }} aria-hidden>{emoji}</motion.span>
-      <span className="font-black text-white text-2xl leading-tight">{title}</span>
-      <span className="text-base font-bold text-white/80">{subtitle}</span>
-      <span className="mt-1 bg-white text-slate-900 rounded-2xl py-2 px-6 font-black text-lg shadow">PLAY ▶</span>
-    </motion.button>
-  );
-}
-
-/** Galaxy Command's best score on this device, for the badge on its card. */
-function blasterBest(): number {
-  try { return loadSave().highScore; } catch { return 0; }
-}
-
 export default function SolarTab() {
   const [activeSection, setActiveSection] = useState<SpaceSection>('LOOK');
-  const [activeGame, setActiveGame] = useState<SpaceGame>(null);
+  const [playing, setPlaying] = useState<GameDef | null>(null);
   const [selectedPlanet, setSelectedPlanet] = useState<Planet | null>(null);
   const [funFact, setFunFact] = useState<string | null>(null);
 
@@ -222,16 +176,14 @@ export default function SolarTab() {
 
   const handleSection = useCallback((section: SpaceSection) => {
     setActiveSection(section);
-    setActiveGame(null);
     speakText(SECTIONS.find(x => x.id === section)?.intro ?? '');
   }, []);
-  const [best] = useState(blasterBest);
   const sectionIntro = SECTIONS.find(x => x.id === activeSection)?.intro ?? '';
 
   return (
     <div className="flex flex-col gap-4 p-4 pb-24 min-h-screen bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900">
       {/* Section navigation */}
-      <div className="grid grid-cols-4 gap-2 mx-4 mt-4">
+      <div className="grid grid-cols-2 gap-2 mx-4 mt-4">
         {SECTIONS.map(section => {
           const isActive = activeSection === section.id;
           return (
@@ -252,7 +204,7 @@ export default function SolarTab() {
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={activeSection + (activeGame || '')}
+          key={activeSection}
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
@@ -323,88 +275,14 @@ export default function SolarTab() {
             </>
           )}
 
-          {/* ============================ BUILD ============================ */}
-          {activeSection === 'BUILD' && (
-            activeGame === null ? (
-              <>
-                <SectionTitle title="BUILD IT 🏗️" intro={sectionIntro} />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <GameCard emoji="🪐" title="ORBIT BUILDER" subtitle="Put the planets in order from the Sun."
-                    tint="from-emerald-700/80 to-emerald-950/80 border-emerald-400/50"
-                    onClick={() => { setActiveGame('orbit'); speakText('Orbit builder! Put the planets in order.'); }} />
-                  <GameCard emoji="⭐" title="STAR CONNECT" subtitle="Join the dots to draw star pictures."
-                    tint="from-indigo-700/80 to-indigo-950/80 border-indigo-400/50"
-                    onClick={() => { setActiveGame('constellation'); speakText('Connect the stars!'); }} />
-                  <GameCard emoji="📏" title="PLANET SORTER" subtitle="Sort planets by size or distance."
-                    tint="from-teal-700/80 to-teal-950/80 border-teal-400/50"
-                    onClick={() => { setActiveGame('sorter'); speakText('Planet sorter!'); }} />
-                </div>
-              </>
-            ) : (
-              <>
-                {activeGame === 'orbit' && <OrbitBuilderGame onBack={() => setActiveGame(null)} />}
-                {activeGame === 'constellation' && <ConstellationGame onBack={() => setActiveGame(null)} />}
-                {activeGame === 'sorter' && <PlanetSorter onBack={() => setActiveGame(null)} />}
-              </>
-            )
-          )}
-
-          {/* ============================ PLAY ============================ */}
+          {/* ============================ GAMES ============================ */}
           {activeSection === 'PLAY' && (
-            activeGame === null ? (
-              <>
-                <SectionTitle title="SPACE GAMES 🎮" intro={sectionIntro} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <GameCard emoji="🚀" title="GALAXY COMMAND" subtitle="Fly your ship and blast the asteroids!"
-                    tint="from-purple-700/80 to-rose-950/80 border-purple-400/50"
-                    badge={best > 0 ? `🏆 ${best}` : undefined}
-                    onClick={() => { setActiveGame('laser'); speakText('Galaxy Command! Blast the asteroids!'); }} />
-                  <GameCard emoji="☄️" title="ROCKET COUNT" subtitle="Tap the right number of asteroids."
-                    tint="from-amber-600/80 to-orange-950/80 border-amber-400/50"
-                    onClick={() => { setActiveGame('rocket'); speakText('Rocket count! Tap the right numbers!'); }} />
-                </div>
-              </>
-            ) : (
-              <>
-                {activeGame === 'laser' && <LaserBlasterGame onBack={() => setActiveGame(null)} />}
-                {activeGame === 'rocket' && <RocketCount onBack={() => setActiveGame(null)} />}
-              </>
-            )
-          )}
-
-          {/* ============================ FLY ============================ */}
-          {activeSection === 'FLY' && (
-            activeGame === null ? (
-              <>
-                <SectionTitle title="SPACE LAB 🧪" intro={sectionIntro} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <GameCard emoji="🌍" title="DAY & NIGHT" subtitle="Spin the Earth to make day and night."
-                    tint="from-orange-600/80 to-orange-950/80 border-orange-400/50"
-                    onClick={() => { setActiveGame('daynight'); speakText('Day and night lab!'); }} />
-                  <GameCard emoji="🧠" title="SPACE MEMORY" subtitle="Find the matching space pairs."
-                    tint="from-sky-700/80 to-indigo-950/80 border-sky-400/50"
-                    onClick={() => { setActiveGame('memory'); speakText('Space memory! Find the matching pairs!'); }} />
-                </div>
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={handleFunFact}
-                  className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-xl py-4 px-6 rounded-2xl shadow-xl"
-                >
-                  🤩 DID YOU KNOW?
-                </motion.button>
-                {funFact && (
-                  <p className="bg-white/10 border border-indigo-400/30 rounded-2xl p-4 text-white font-bold text-lg text-center">{funFact}</p>
-                )}
-              </>
-            ) : (
-              <>
-                {activeGame === 'daynight' && <DayNightLab onBack={() => setActiveGame(null)} />}
-                {activeGame === 'memory' && <SpaceMemory onBack={() => setActiveGame(null)} />}
-              </>
-            )
+            <GamesHub title="🚀 SPACE GAMES" only={g => Boolean(g.space)} onPlay={g => setPlaying(g)} />
           )}
         </motion.div>
       </AnimatePresence>
+
+      {playing && <GameShell key={playing.id} game={playing} onExit={() => setPlaying(null)} />}
 
       {/* Planet detail panel */}
       <AnimatePresence>

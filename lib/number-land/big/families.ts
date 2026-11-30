@@ -131,26 +131,10 @@ const tensMake: Family = {
   },
 }
 
-const count10: Family = {
-  id: 'count10', topic: 'tens',
-  params: memo(() => range(1, 69).map(a => [a])),
-  solve: ([a]) => numOpt(a + 30),
-  make: ([a], rand) => {
-    const ask = `Jump by tens! ${C(a)}, ${W(a + 10)}, ${W(a + 20)}, what comes next?`
-    return choose({
-      family: 'count10', topic: 'tens', params: [a], say: [ask],
-      prompt: [num(a), num(a + 10), num(a + 20), BLANK],
-      options: numberCards(a + 30, rand, [a + 21, a + 40, a + 29], { lo: 1, hi: 100 }), right: numOpt(a + 30),
-      solved: [num(a), num(a + 10), num(a + 20), num(a + 30, 'glow')],
-      told: `${C(a)}, ${W(a + 10)}, ${W(a + 20)}, ${W(a + 30)}!`, numbers: [a + 30],
-    })
-  },
-}
-
-/** kind 0: what comes next after three in a row; 1: what comes before; 2: what is between. */
+/** kind 1: what comes before; kind 2: what is between. ("What comes next" lives in Teen Tower, not here.) */
 const bigNext: Family = {
   id: 'bigNext', topic: 'tens',
-  params: memo(() => [...range(17, 96).map(a => [0, a]), ...range(21, 100).map(n => [1, n]), ...range(19, 98).map(a => [2, a])]),
+  params: memo(() => [...range(21, 100).map(n => [1, n]), ...range(19, 98).map(a => [2, a])]),
   solve: ([k, a]) => numOpt(k === 0 ? a + 3 : k === 1 ? a - 1 : a + 1),
   make: ([k, a], rand) => {
     const p = [k, a]
@@ -443,7 +427,8 @@ const missSign: Family = {
 }
 
 /** How each pattern grows: a step up or down, or doubling (0). */
-export const PATTERN_STEPS = [2, 3, 4, 5, 10, -1, -2, -5, -10, 0] as const
+/** Counting by 2, 5 and 10 is Teen Tower's skip counting, so patterns use other rules. */
+export const PATTERN_STEPS = [3, 4, -1, -2, -5, -10, 0] as const
 
 const patternSeq = (start: number, step: number): number[] =>
   Array.from({ length: 5 }, (_, i) => (step === 0 ? start * 2 ** i : start + step * i))
@@ -640,12 +625,271 @@ const shape: Family = {
   },
 }
 
+
+// ---------- each section its own kind of exercise ----------
+
+// Hundred Harbor: the hundred chart. Below is ten more, above is ten less, right is one more, left is one less.
+
+/** Centres whose whole 3×3 window sits on the chart, inside one block of rows. */
+const CHART_CENTRES = range(12, 89).filter(c => c % 10 >= 2 && c % 10 <= 9)
+export const CHART_DIRS = [10, -10, 1, -1] as const
+const DIR_WORDS: Record<number, { where: string; rule: string }> = {
+  10: { where: 'right below', rule: 'Ten more!' },
+  [-10]: { where: 'right above', rule: 'Ten less!' },
+  1: { where: 'right after', rule: 'One more!' },
+  [-1]: { where: 'right before', rule: 'One less!' },
+}
+
+const chart: Family = {
+  id: 'chart', topic: 'tens',
+  params: memo(() => CHART_CENTRES.flatMap(c => CHART_DIRS.map((_, d) => [c, d]))),
+  solve: ([c, d]) => numOpt(c + CHART_DIRS[d]),
+  make: ([c, d], rand) => {
+    const dir = CHART_DIRS[d]
+    const ans = c + dir
+    const w = DIR_WORDS[dir]
+    const other = Math.abs(dir) === 10 ? Math.sign(dir) : Math.sign(dir) * 10
+    return choose({
+      family: 'chart', topic: 'tens', params: [c, d],
+      say: [`On the hundred chart, which number is ${w.where} ${W(c)}?`],
+      prompt: [{ t: 'chart', center: c, ask: dir }],
+      options: numberCards(ans, rand, [c - dir, c + other, ans + 1, ans - 1], { lo: 1, hi: 100 }), right: numOpt(ans),
+      solved: [{ t: 'chart', center: c, ask: dir, reveal: true }],
+      told: `${C(ans)} is ${w.where} ${W(c)}. ${w.rule}`, numbers: [ans],
+    })
+  },
+}
+
+// Arcade Riddles: digit riddles and odd one out (no other section has these).
+
+/** rel 0: ones is k more than tens; 1: k less; 2: the same; 3: double. */
+export function digitRiddleAnswer(t: number, rel: number, k: number): number | null {
+  const ones = rel === 0 ? t + k : rel === 1 ? t - k : rel === 2 ? t : 2 * t
+  return ones >= 0 && ones <= 9 ? t * 10 + ones : null
+}
+
+const digitRiddle: Family = {
+  id: 'digitRiddle', topic: 'teaser',
+  params: memo(() => {
+    const out: number[][] = []
+    for (let t = 1; t <= 9; t++) {
+      for (let k = 1; k <= 3; k++) { if (digitRiddleAnswer(t, 0, k) !== null) out.push([t, 0, k]); if (digitRiddleAnswer(t, 1, k) !== null) out.push([t, 1, k]) }
+      out.push([t, 2, 0])
+      if (digitRiddleAnswer(t, 3, 0) !== null) out.push([t, 3, 0])
+    }
+    return out
+  }),
+  solve: ([t, rel, k]) => numOpt(digitRiddleAnswer(t, rel, k) as number),
+  make: ([t, rel, k], rand) => {
+    const n = digitRiddleAnswer(t, rel, k) as number
+    const ones = n % 10
+    const clue = rel === 0 ? `My ones digit is ${W(k)} more than my tens digit.`
+      : rel === 1 ? `My ones digit is ${W(k)} less than my tens digit.`
+        : rel === 2 ? 'My ones digit is the same as my tens digit.'
+          : 'My ones digit is double my tens digit.'
+    const lures = [ones > 0 ? ones * 10 + t : n + 10, n + 1, n - 1, t * 10 + (rel === 1 ? Math.min(9, t + k) : Math.max(0, t - Math.max(1, k)))]
+    return choose({
+      family: 'digitRiddle', topic: 'teaser', params: [t, rel, k],
+      say: [RIDDLE_INTRO, `I have two digits. My tens digit is ${W(t)}.`, clue],
+      prompt: [text('🕵️'), BLANK],
+      options: numberCards(n, rand, lures, { lo: 10, hi: 99, count: 4 }), right: numOpt(n),
+      solved: [text('🕵️'), num(n, 'glow')], told: sp.riddleTold(n), numbers: [n],
+    })
+  },
+}
+
+/** The ways a number can stand out in a group of four. */
+export const ODD_RULES = ['even', 'odd', 'tens', 'twins', 'twoDigit'] as const
+export type OddRule = (typeof ODD_RULES)[number]
+export const hasRule = (rule: OddRule, n: number): boolean =>
+  rule === 'even' ? n % 2 === 0 : rule === 'odd' ? n % 2 === 1 : rule === 'tens' ? n % 10 === 0 && n > 0
+    : rule === 'twins' ? n >= 11 && n <= 99 && n % 11 === 0 : n >= 10
+
+/** The numbers that are the only one in the group with (or without) some rule: the answer must be the only such number. */
+export function standOuts(group: number[]): Set<number> {
+  const out = new Set<number>()
+  for (const rule of ODD_RULES) {
+    const yes = group.filter(n => hasRule(rule, n))
+    if (yes.length === 1) out.add(yes[0])
+    if (yes.length === group.length - 1) out.add(group.find(n => !hasRule(rule, n)) as number)
+  }
+  return out
+}
+
+const ODD_TOLD: Record<OddRule, (x: number) => string> = {
+  even: x => `${C(x)} is odd. The others are even.`,
+  odd: x => `${C(x)} is even. The others are odd.`,
+  tens: x => `${C(x)} is not a whole ten. The others are tens.`,
+  twins: x => `${C(x)} has two different digits. The others have twin digits.`,
+  twoDigit: x => `${C(x)} has one digit. The others have two.`,
+}
+
+/** A fixed list of groups per rule (made once, the same every time), so every spoken line is known ahead. */
+const ODD_GROUPS: Record<OddRule, number[][]> = (() => {
+  let s = 20261130
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32 }
+  const pickFrom = (list: number[]) => list[Math.floor(rnd() * list.length)]
+  const pools: Record<OddRule, { yes: number[]; no: number[] }> = {
+    even: { yes: range(2, 20, 2), no: range(1, 19, 2) },
+    odd: { yes: range(1, 19, 2), no: range(2, 20, 2) },
+    tens: { yes: range(10, 90, 10), no: range(11, 99).filter(n => n % 10 !== 0) },
+    twins: { yes: range(11, 99, 11), no: range(12, 98).filter(n => n % 11 !== 0) },
+    twoDigit: { yes: range(10, 30), no: range(1, 9) },
+  }
+  const out = {} as Record<OddRule, number[][]>
+  for (const rule of ODD_RULES) {
+    const groups: number[][] = []
+    const seen = new Set<string>()
+    for (let tries = 0; groups.length < 30 && tries < 3000; tries++) {
+      const yes = new Set<number>()
+      while (yes.size < 3) yes.add(pickFrom(pools[rule].yes))
+      const group = [...yes, pickFrom(pools[rule].no)].sort((a, b) => a - b)
+      const key = group.join(',')
+      const odd = group.find(n => !yes.has(n)) as number
+      const so = standOuts(group)
+      if (seen.has(key) || new Set(group).size !== 4 || so.size !== 1 || !so.has(odd)) continue
+      seen.add(key)
+      groups.push([...group, odd])
+    }
+    out[rule] = groups
+  }
+  return out
+})()
+
+const oddOneOut: Family = {
+  id: 'oddOneOut', topic: 'teaser',
+  params: memo(() => ODD_RULES.flatMap((rule, r) => ODD_GROUPS[rule].map((_, i) => [r, i]))),
+  solve: ([r, i]) => numOpt(ODD_GROUPS[ODD_RULES[r]][i][4]),
+  make: ([r, i], rand) => {
+    const rule = ODD_RULES[r]
+    const g = ODD_GROUPS[rule][i]
+    const group = g.slice(0, 4)
+    const odd = g[4]
+    return choose({
+      family: 'oddOneOut', topic: 'teaser', params: [r, i],
+      say: [`Which number does not belong? ${C(group[0])}, ${group.slice(1).map(W).join(', ')}.`],
+      prompt: [text('🤔'), ...group.map(n => num(n))],
+      options: shuffle(group, rand).map(numOpt), right: numOpt(odd),
+      solved: group.map(n => num(n, n === odd ? 'glow' : undefined)), told: ODD_TOLD[rule](odd), numbers: [odd],
+    })
+  },
+}
+
+// Arcade Puzzles: fruit codes, number pyramids, magic triangles.
+
+export const FRUIT_PAIRS = [
+  [{ e: '🍎', one: 'apple', many: 'apples' }, { e: '🍌', one: 'banana', many: 'bananas' }],
+  [{ e: '🍓', one: 'strawberry', many: 'strawberries' }, { e: '🍋', one: 'lemon', many: 'lemons' }],
+  [{ e: '🍩', one: 'donut', many: 'donuts' }, { e: '🧁', one: 'cupcake', many: 'cupcakes' }],
+] as const
+
+const withA = (word: string, cap0 = false): string => {
+  const a = /^[aeiou]/i.test(word) ? 'an' : 'a'
+  return `${cap0 ? cap(a) : a} ${word}`
+}
+const BREAK: Term = { t: 'break' }
+
+const fruits: Family = {
+  id: 'fruits', topic: 'puzzle',
+  params: memo(() => {
+    const out: number[][] = []
+    for (let p = 0; p < FRUIT_PAIRS.length; p++) for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) {
+      if (a !== b && a + b <= 15) out.push([a, b, p])
+    }
+    return out
+  }),
+  solve: ([, b]) => numOpt(b),
+  make: ([a, b, p], rand) => {
+    const [x, y] = FRUIT_PAIRS[p]
+    const fx: Term = text(x.e)
+    const fy: Term = text(y.e)
+    return choose({
+      family: 'fruits', topic: 'puzzle', params: [a, b, p],
+      say: [
+        `Each picture is a secret number. Two ${x.many} make ${W(2 * a)}.`,
+        `${withA(x.one, true)} and ${withA(y.one)} make ${W(a + b)}.`,
+        `What number is the ${y.one}?`,
+      ],
+      prompt: [fx, sign('+'), fx, sign('='), num(2 * a), BREAK, fx, sign('+'), fy, sign('='), num(a + b), BREAK, fy, sign('='), BLANK],
+      options: numberCards(b, rand, [a, a + b, 2 * a - b], { lo: 1, hi: 20 }), right: numOpt(b),
+      solved: [fx, sign('+'), fx, sign('='), num(2 * a), BREAK, fx, sign('+'), fy, sign('='), num(a + b), BREAK, fy, sign('='), num(b, 'glow')],
+      told: `The ${x.one} is ${W(a)}, so the ${y.one} is ${W(b)}!`, numbers: [b],
+    })
+  },
+}
+
+/** A pyramid: three bricks at the bottom, each brick above is the two under it added up. */
+export function pyramidRows(a: number, b: number, c: number): number[][] {
+  return [[a + 2 * b + c], [a + b, b + c], [a, b, c]]
+}
+/** The six bricks top to bottom, left to right. */
+const flatRows = (rows: number[][]): number[] => rows.flat()
+
+const pyramid: Family = {
+  id: 'pyramid', topic: 'puzzle',
+  params: memo(() => {
+    const out: number[][] = []
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) for (let h = 0; h < 6; h++) out.push([a, b, c, h])
+    return out
+  }),
+  solve: ([a, b, c, h]) => numOpt(flatRows(pyramidRows(a, b, c))[h]),
+  make: ([a, b, c, h], rand) => {
+    const rows = pyramidRows(a, b, c)
+    const all = flatRows(rows)
+    const ans = all[h]
+    let i = 0
+    const hidden = rows.map(r => r.map(v => (i++ === h ? null : v)))
+    return choose({
+      family: 'pyramid', topic: 'puzzle', params: [a, b, c, h],
+      say: ['Each brick is the two bricks under it, added together. Which number goes in the empty brick?'],
+      prompt: [{ t: 'pyramid', rows: hidden }],
+      options: numberCards(ans, rand, all.filter(v => v !== ans), { lo: 1, hi: 40 }), right: numOpt(ans),
+      solved: [{ t: 'pyramid', rows, glow: h }], told: `The empty brick is ${W(ans)}.`, numbers: [ans],
+    })
+  },
+}
+
+/** A magic triangle: corners A, B, C and the middle of each side. Order: A, AB, B, BC, C, CA. Every side adds up to the same number. */
+export function triangleCells(A: number, B: number, C: number, S: number): number[] | null {
+  const ab = S - A - B
+  const bc = S - B - C
+  const ca = S - C - A
+  return ab >= 1 && bc >= 1 && ca >= 1 && ab <= 12 && bc <= 12 && ca <= 12 ? [A, ab, B, bc, C, ca] : null
+}
+
+const triangle: Family = {
+  id: 'triangle', topic: 'puzzle',
+  params: memo(() => {
+    const out: number[][] = []
+    for (let A = 1; A <= 6; A++) for (let B = 1; B <= 6; B++) for (let Cc = 1; Cc <= 6; Cc++) for (let S = 10; S <= 15; S++) {
+      // Only triangles where every number is different, so the puzzle has one clear answer to look for.
+      const cells = triangleCells(A, B, Cc, S)
+      if (!cells || new Set(cells).size !== 6) continue
+      for (const h of [1, 3, 5, 0]) out.push([A, B, Cc, S, h])
+    }
+    return out
+  }),
+  solve: ([A, B, Cc, S, h]) => numOpt((triangleCells(A, B, Cc, S) as number[])[h]),
+  make: ([A, B, Cc, S, h], rand) => {
+    const cells = triangleCells(A, B, Cc, S) as number[]
+    const ans = cells[h]
+    return choose({
+      family: 'triangle', topic: 'puzzle', params: [A, B, Cc, S, h],
+      say: [`Every side of the triangle adds up to ${W(S)}. Which number is missing?`],
+      prompt: [{ t: 'triangle', cells: cells.map((v, i) => (i === h ? null : v)), sum: S }],
+      options: numberCards(ans, rand, [ans + 1, ans - 1, S - ans], { lo: 1, hi: 15 }), right: numOpt(ans),
+      solved: [{ t: 'triangle', cells, sum: S, glow: h }], told: `The missing number is ${W(ans)}.`, numbers: [ans],
+    })
+  },
+}
+
 export const FAMILIES: Record<FamilyId, Family> = {
-  tensRead, tensMake, count10, bigNext, bigCompare,
+  tensRead, tensMake, chart, bigNext, bigCompare,
   add20, sub20, missing20,
   addTens, subTens, add2d1, add2d2, add2dR, sub2d1, sub2d2,
   groups, times, share, divide, half,
   balance, missSign, pattern, bigRiddle, teaser,
+  digitRiddle, oddOneOut, fruits, pyramid, triangle,
   coins, shop, clock, shape,
 }
 

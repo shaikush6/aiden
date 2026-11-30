@@ -10,7 +10,7 @@ const TENS = (n: number): Term => ({ t: 'tens', n })
 const G = (emoji: string, groups: number, each: number): Term => ({ t: 'groups', emoji, groups, each })
 const I = (emoji: string, n: number): Term => ({ t: 'items', emoji, n })
 
-export type BigTopic = 'tens' | 'bridge' | 'bigAdd' | 'times' | 'share' | 'half' | 'balance' | 'pattern' | 'teaser' | 'money' | 'clock' | 'shapes'
+export type BigTopic = 'tens' | 'bridge' | 'bigAdd' | 'times' | 'share' | 'half' | 'balance' | 'pattern' | 'teaser' | 'money' | 'clock' | 'shapes' | 'puzzle'
 
 export const BIG_LESSONS: Record<BigTopic, Lesson> = {
   tens: {
@@ -23,6 +23,7 @@ export const BIG_LESSONS: Record<BigTopic, Lesson> = {
       { say: 'Forty-seven is four tens and seven ones. The tens come first, then the ones.', terms: [TENS(47), N(47)] },
       { say: 'In a big number, the first digit tells the tens, and the second digit tells the ones.', terms: [N(4), T('tens'), N(7), T('ones')] },
       { say: 'To compare big numbers, look at the tens first. More tens means a bigger number!', terms: [N(52), S('>'), N(38)] },
+      { say: 'On the hundred chart, every row is ten numbers. One step down is ten more, and one step right is one more.', terms: [{ t: 'chart', center: 34, ask: 10, reveal: true }] },
     ],
   },
 
@@ -137,6 +138,17 @@ export const BIG_LESSONS: Record<BigTopic, Lesson> = {
       { say: 'A clock has a short hand for the hour, and a long hand for the minutes.', terms: [{ t: 'clock', h: 3, m: 0 }] },
       { say: 'When the long hand points straight up, it is something o’clock. This is three o’clock.', terms: [{ t: 'clock', h: 3, m: 0 }, { t: 'clock', h: 3, m: 0, digital: true }] },
       { say: 'When the long hand points straight down, it is half past. This is half past three.', terms: [{ t: 'clock', h: 3, m: 30 }, { t: 'clock', h: 3, m: 30, digital: true }] },
+    ],
+  },
+
+  puzzle: {
+    topic: 'puzzle',
+    title: 'Number puzzles',
+    icon: '🧩',
+    beats: [
+      { say: 'In a fruit code, each picture is a secret number. Two apples make eight, so one apple is four!', terms: [T('🍎'), S('+'), T('🍎'), S('='), N(8), { t: 'break' }, T('🍎'), S('='), N(4, 'glow')] },
+      { say: 'In a number pyramid, each brick is the two bricks under it, added together.', terms: [{ t: 'pyramid', rows: [[8], [3, 5], [1, 2, 3]] }] },
+      { say: 'In a magic triangle, every side adds up to the same number.', terms: [{ t: 'triangle', cells: [1, 6, 3, 5, 2, 7], sum: 10 }] },
     ],
   },
 

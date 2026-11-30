@@ -52,11 +52,11 @@ export const TOWNS: Town[] = [
   { id: 't6', name: 'Pairs Playground', emoji: '🎪', theme: 'from-teal-300 via-emerald-200 to-green-200 dark:from-teal-950 dark:via-slate-900 dark:to-slate-950', skill: 'Odd and even, doubles, and the pairs of numbers that make ten.' },
   { id: 't7', name: 'Detective Agency', emoji: '🔍', theme: 'from-slate-400 via-indigo-300 to-violet-300 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-950', skill: 'Spoken number riddles with clues, and number stories with animals.' },
   { id: 't8', name: 'Word Wizard Tower', emoji: '📖', theme: 'from-orange-300 via-red-200 to-rose-200 dark:from-orange-950 dark:via-slate-900 dark:to-slate-950', skill: 'Reading the number names, and splitting words into the first sound and the rest.' },
-  { id: 't9', name: 'Hundred Harbor', emoji: '⚓', theme: 'from-sky-300 via-cyan-200 to-teal-200 dark:from-sky-950 dark:via-slate-900 dark:to-slate-950', skill: 'Numbers to one hundred as tens and ones, jumping by tens, what comes next, and comparing big numbers.' },
+  { id: 't9', name: 'Hundred Harbor', emoji: '⚓', theme: 'from-sky-300 via-cyan-200 to-teal-200 dark:from-sky-950 dark:via-slate-900 dark:to-slate-950', skill: 'Numbers to one hundred as tens and ones, the hundred chart (ten more, ten less), neighbours, and comparing big numbers.' },
   { id: 't10', name: 'Speedy Sums', emoji: '⚡', theme: 'from-yellow-300 via-amber-200 to-orange-200 dark:from-yellow-950 dark:via-slate-900 dark:to-slate-950', skill: 'Adding and taking away to twenty in your head, using the make-a-ten trick, and missing numbers.' },
   { id: 't11', name: 'Big Sums Bridge', emoji: '🌉', theme: 'from-indigo-300 via-blue-200 to-sky-200 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-950', skill: 'Adding and taking away tens, then two-digit numbers (23 + 14), then making a new ten (28 + 5).' },
   { id: 't12', name: 'Times Town', emoji: '✖️', theme: 'from-rose-300 via-pink-200 to-fuchsia-200 dark:from-rose-950 dark:via-slate-900 dark:to-slate-950', skill: 'Equal groups and the times sign, times tables for 1 to 5 and 10, sharing fairly (÷) and halves.' },
-  { id: 't13', name: 'Puzzle Peaks', emoji: '🧩', theme: 'from-violet-300 via-purple-200 to-indigo-200 dark:from-violet-950 dark:via-slate-900 dark:to-slate-950', skill: 'Balance scales, missing signs, number patterns, brain teasers and big-number riddles.' },
+  { id: 't13', name: 'Puzzle Peaks', emoji: '🧩', theme: 'from-violet-300 via-purple-200 to-indigo-200 dark:from-violet-950 dark:via-slate-900 dark:to-slate-950', skill: 'Balance scales, missing signs, number patterns with a rule (+3, +4, down, doubling) and brain teasers.' },
   { id: 't14', name: 'Market Street', emoji: '🛒', theme: 'from-emerald-300 via-lime-200 to-yellow-200 dark:from-emerald-950 dark:via-slate-900 dark:to-slate-950', skill: 'Counting coins (shekels), change at the shop, telling the time, and the sides of shapes.' },
 ]
 
@@ -101,9 +101,9 @@ export const NUMBER_LEVELS: NLevel[] = [
   { id: 'n30', town: 7, title: 'Word Wizard Champion', icon: '🏆', meets: [], learn: [], range: [1, 10], plan: ['wordBond', 'soundCompare', 'wordNum', 'soundCompare', 'rocketWord', 'wordBond', 'soundCompare'], boss: true },
   // Town 9: Hundred Harbor (the big-number towns are open from the start: he already knows the early ones)
   { id: 'n31', town: 8, big: true, title: 'Tens and Ones', icon: '🧱', meets: [], learn: ['tens'], range: [11, 99], plan: ['tensRead', 'tensRead', 'tensMake', 'tensRead', 'tensMake', 'tensMake', 'tensRead'] },
-  { id: 'n32', town: 8, big: true, title: 'Jump by Tens', icon: '🦘', meets: [], learn: [], range: [1, 99], plan: ['count10', 'tensMake', 'count10', 'tensRead', 'count10', 'count10'] },
-  { id: 'n33', town: 8, big: true, title: 'All the Way to 100', icon: '💯', meets: [], learn: [], range: [10, 100], plan: ['bigNext', 'bigCompare', 'bigNext', 'bigCompare', 'bigNext', 'bigCompare', 'bigNext'] },
-  { id: 'n34', town: 8, big: true, title: 'Harbor Champion', icon: '⚓', meets: [], learn: [], range: [10, 100], plan: ['tensRead', 'count10', 'bigCompare', 'bigNext', 'tensMake', 'bigCompare', 'count10', 'bigNext'], boss: true },
+  { id: 'n32', town: 8, big: true, title: 'The Hundred Chart', icon: '🔢', meets: [], learn: [], range: [1, 100], plan: ['chart', 'tensMake', 'chart', 'tensRead', 'chart', 'chart'] },
+  { id: 'n33', town: 8, big: true, title: 'All the Way to 100', icon: '💯', meets: [], learn: [], range: [10, 100], plan: ['bigNext', 'bigCompare', 'chart', 'bigCompare', 'bigNext', 'bigCompare', 'chart'] },
+  { id: 'n34', town: 8, big: true, title: 'Harbor Champion', icon: '⚓', meets: [], learn: [], range: [10, 100], plan: ['tensRead', 'chart', 'bigCompare', 'bigNext', 'tensMake', 'bigCompare', 'chart', 'bigNext'], boss: true },
   // Town 10: Speedy Sums
   { id: 'n35', town: 9, big: true, title: 'Make a Ten', icon: '⚡', meets: [], learn: ['bridge'], range: [1, 20], plan: ['add20', 'add20', 'add20', 'add20', 'add20', 'add20'] },
   { id: 'n36', town: 9, big: true, title: 'Take Away to Twenty', icon: '🔙', meets: [], learn: [], range: [1, 20], plan: ['sub20', 'sub20', 'sub20', 'sub20', 'sub20', 'sub20'] },
@@ -124,8 +124,8 @@ export const NUMBER_LEVELS: NLevel[] = [
   { id: 'n48', town: 12, big: true, title: 'Balance Scales', icon: '⚖️', meets: [], learn: ['balance'], range: [1, 20], plan: ['balance', 'balance', 'balance', 'balance', 'balance', 'balance'] },
   { id: 'n49', town: 12, big: true, title: 'Missing Signs', icon: '❔', meets: [], learn: [], range: [1, 100], plan: ['missSign', 'missSign', 'balance', 'missSign', 'missSign', 'missSign'] },
   { id: 'n50', town: 12, big: true, title: 'Number Patterns', icon: '🧩', meets: [], learn: ['pattern'], range: [0, 100], plan: ['pattern', 'pattern', 'pattern', 'pattern', 'pattern', 'pattern'] },
-  { id: 'n51', town: 12, big: true, title: 'Brain Teasers', icon: '🧠', meets: [], learn: ['teaser'], range: [0, 100], plan: ['teaser', 'teaser', 'teaser', 'bigRiddle', 'teaser', 'teaser'] },
-  { id: 'n52', town: 12, big: true, title: 'Riddle Master', icon: '🕵️', meets: [], learn: [], range: [0, 100], plan: ['bigRiddle', 'balance', 'teaser', 'pattern', 'bigRiddle', 'missSign', 'teaser'], boss: true },
+  { id: 'n51', town: 12, big: true, title: 'Brain Teasers', icon: '🧠', meets: [], learn: ['teaser'], range: [0, 100], plan: ['teaser', 'teaser', 'teaser', 'teaser', 'teaser', 'teaser'] },
+  { id: 'n52', town: 12, big: true, title: 'Puzzle Master', icon: '🏔️', meets: [], learn: [], range: [0, 100], plan: ['teaser', 'balance', 'pattern', 'missSign', 'teaser', 'balance', 'pattern'], boss: true },
   // Town 14: Market Street
   { id: 'n53', town: 13, big: true, title: 'Counting Coins', icon: '🪙', meets: [], learn: ['money'], range: [1, 50], plan: ['coins', 'coins', 'coins', 'coins', 'coins', 'coins'] },
   { id: 'n54', town: 13, big: true, title: 'At the Shop', icon: '🛍️', meets: [], learn: [], range: [0, 20], plan: ['shop', 'coins', 'shop', 'shop', 'coins', 'shop'] },

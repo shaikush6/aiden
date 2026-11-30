@@ -116,7 +116,7 @@ function useKitMood() {
 const STATE_CLASSES: Record<ChoiceState, string> = {
   idle: 'bg-white dark:bg-slate-800 border-sky-200 dark:border-slate-600 hover:border-sky-400',
   right: 'bg-emerald-100 dark:bg-emerald-900/60 border-emerald-500 ring-4 ring-emerald-300',
-  wrong: 'bg-rose-100 dark:bg-rose-900/50 border-rose-400',
+  wrong: 'bg-amber-100 dark:bg-amber-900/50 border-amber-400',
   reveal: 'bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400 ring-4 ring-emerald-300 animate-pulse',
 };
 

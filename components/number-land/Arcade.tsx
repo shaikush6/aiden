@@ -19,9 +19,9 @@ import { OptionFace, TermRow, optionBlock, optionLabel } from './Terms';
 const ReactConfetti = dynamic(() => import('react-confetti'), { ssr: false });
 
 const GAMES: { mode: ArcadeMode; icon: string; title: string; blurb: string; color: string }[] = [
-  { mode: 'mix', icon: '🎲', title: 'MIX IT UP', blurb: 'Everything! It gets harder as you win.', color: 'from-fuchsia-400 to-violet-500' },
-  { mode: 'riddles', icon: '🕵️', title: 'RIDDLES', blurb: 'Brain teasers and mystery numbers.', color: 'from-amber-400 to-orange-500' },
-  { mode: 'puzzles', icon: '🧩', title: 'PUZZLES', blurb: 'Scales, missing signs, patterns.', color: 'from-sky-400 to-indigo-500' },
+  { mode: 'mix', icon: '🎲', title: 'MIX IT UP', blurb: 'A bit of everything you learned. It gets harder as you win.', color: 'from-fuchsia-400 to-violet-500' },
+  { mode: 'riddles', icon: '🕵️', title: 'RIDDLES', blurb: 'Mystery numbers and odd one out.', color: 'from-amber-400 to-orange-500' },
+  { mode: 'puzzles', icon: '🧩', title: 'PUZZLES', blurb: 'Fruit codes, pyramids, magic triangles.', color: 'from-sky-400 to-indigo-500' },
   { mode: 'speed', icon: '⏱️', title: 'SPEED RUN', blurb: `${SPEED_SECONDS} seconds. How many can you get?`, color: 'from-emerald-400 to-teal-500' },
 ];
 

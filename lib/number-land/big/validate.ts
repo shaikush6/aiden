@@ -7,7 +7,7 @@ import type { ChooseStep, NStep } from '../steps.ts'
 import { TOPIC_SIGNS, optionKey, type Sign, type Term } from '../terms.ts'
 import { BIG_MAX } from '../words.ts'
 import { ARCADE_LINES, MAX_TIER, MODE_FAMILIES, TIERS, arcadeScripts, arcadeStep, type ArcadeMode } from './arcade.ts'
-import { COINS, FAMILIES, RIDDLE_INTRO, riddleCandidates, type Rand } from './families.ts'
+import { CHART_DIRS, COINS, FAMILIES, FRUIT_PAIRS, ODD_RULES, RIDDLE_INTRO, digitRiddleAnswer, hasRule, pyramidRows, riddleCandidates, standOuts, triangleCells, type Rand } from './families.ts'
 import { FAMILY_IDS, isFamilyId, type FamilyId } from './ids.ts'
 import { TEASERS, teaserSum } from './teasers.ts'
 
@@ -112,6 +112,57 @@ export function validateBig(scriptOk: ScriptOk): string[] {
       if (teaserSum(tz.sum) !== tz.answer) at(`${what}: teaser sum is ${teaserSum(tz.sum)}, not ${tz.answer}`)
     }
     if (id === 'coins' && s.params.some(v => !(COINS as readonly number[]).includes(v))) at(`${what}: not a coin`)
+    if (id === 'chart') {
+      const [c, d] = s.params
+      const t = s.prompt[0]
+      if (t?.t !== 'chart' || t.center !== c || t.ask !== CHART_DIRS[d]) at(`${what}: chart picture does not match`)
+      if (c % 10 < 2 || c + 11 > 100 || c - 11 < 1) at(`${what}: chart window runs off the chart`)
+    }
+    if (id === 'digitRiddle') {
+      const [t, rel, k] = s.params
+      const n = digitRiddleAnswer(t, rel, k)
+      const fits = s.options.filter(o => o.t === 'num' && Math.floor(o.n / 10) === t && digitRiddleAnswer(t, rel, k) === o.n)
+      if (n === null || fits.length !== 1) at(`${what}: digit riddle has ${fits.length} fitting cards`)
+    }
+    if (id === 'oddOneOut') {
+      const nums = s.options.flatMap(o => (o.t === 'num' ? [o.n] : []))
+      const so = standOuts(nums)
+      const right = s.options[s.answer]
+      if (so.size !== 1 || right.t !== 'num' || !so.has(right.n)) at(`${what}: odd one out is not unique (${[...so]})`)
+      const rule = ODD_RULES[s.params[0]]
+      if (right.t === 'num' && nums.filter(n => hasRule(rule, n)).length !== 3) at(`${what}: three numbers should follow the ${rule} rule`)
+    }
+    if (id === 'fruits') {
+      const [a, b, p] = s.params
+      if (!FRUIT_PAIRS[p] || a === b) at(`${what}: bad fruit code`)
+      const nums = s.solved.flatMap(t => (t.t === 'num' ? [t.n] : []))
+      if (nums.join() !== [2 * a, a + b, b].join()) at(`${what}: fruit code does not add up (${nums})`)
+    }
+    if (id === 'pyramid') {
+      const solved = s.solved[0]
+      if (solved?.t !== 'pyramid') at(`${what}: no pyramid`)
+      else {
+        const r = solved.rows as number[][]
+        const ok = r[0][0] === r[1][0] + r[1][1] && r[1][0] === r[2][0] + r[2][1] && r[1][1] === r[2][1] + r[2][2]
+        if (!ok) at(`${what}: pyramid bricks do not add up`)
+        const want = pyramidRows(s.params[0], s.params[1], s.params[2]).flat()
+        if (r.flat().join() !== want.join()) at(`${what}: pyramid is not the one asked for`)
+        const blanks = (s.prompt[0] as { rows: (number | null)[][] }).rows.flat().filter(v => v === null).length
+        if (blanks !== 1) at(`${what}: pyramid has ${blanks} empty bricks`)
+      }
+    }
+    if (id === 'triangle') {
+      const [A, B, C, S] = s.params
+      const cells = triangleCells(A, B, C, S)
+      const t = s.solved[0]
+      if (!cells || t?.t !== 'triangle') at(`${what}: no triangle`)
+      else {
+        const v = t.cells as number[]
+        const sides = [v[0] + v[1] + v[2], v[2] + v[3] + v[4], v[4] + v[5] + v[0]]
+        if (sides.some(x => x !== S) || t.sum !== S) at(`${what}: triangle sides are ${sides}, not ${S}`)
+        if (new Set(v).size !== 6) at(`${what}: triangle repeats a number`)
+      }
+    }
 
     s.say.forEach(line => speak(line, what, at))
     speak(s.told, `${what} (told)`, at)
@@ -180,6 +231,21 @@ export function validateBig(scriptOk: ScriptOk): string[] {
       }
     }
   }
+  // Each section has its own kind of exercise: the Arcade's Riddles and Puzzles appear in no town,
+  // and "what comes next" style sequences live in one town only.
+  const inTowns = new Set(NUMBER_LEVELS.flatMap(l => l.plan))
+  for (const f of [...MODE_FAMILIES.riddles, ...MODE_FAMILIES.puzzles]) if (inTowns.has(f)) err(`arcade: "${f}" also appears in a town`)
+  const riddleOverlap = MODE_FAMILIES.riddles.filter(f => MODE_FAMILIES.puzzles.includes(f))
+  if (riddleOverlap.length) err(`arcade: Riddles and Puzzles share ${riddleOverlap}`)
+  const sequenceTowns = new Set(NUMBER_LEVELS.filter(l => l.plan.some(t => t === 'next' || t === 'skip' || t === 'pattern')).map(l => l.town))
+  if (sequenceTowns.size > 2) err(`"what comes next" sequences appear in ${sequenceTowns.size} towns`)
+  // A pattern with the same step of 2, 5 or 10 every time is skip counting, which Teen Tower already teaches.
+  for (const p of FAMILIES.pattern.params()) {
+    const seq = FAMILIES.pattern.make(p, () => 0.5).solved.flatMap(t => (t.t === 'num' ? [t.n] : []))
+    const steps = seq.slice(1).map((n, i) => n - seq[i])
+    if (steps.every(d => d === steps[0]) && [2, 5, 10].includes(steps[0])) err(`pattern ${seq} repeats Teen Tower skip counting`)
+  }
+
   for (const line of arcadeScripts()) speak(line, 'arcade', m => err(m))
   Object.entries(ARCADE_LINES).forEach(([k, line]) => { if (!line.trim()) err(`arcade line ${k} is empty`) })
 

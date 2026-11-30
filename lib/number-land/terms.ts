@@ -38,6 +38,14 @@ export type Term =
   | { t: 'clock'; h: number; m: number; digital?: boolean }
   /** A flat shape, like a hexagon. */
   | { t: 'shape'; name: ShapeName }
+  /** A 3×3 window of the hundred chart: the centre number and a mystery square next to it (ask = +10, −10, +1 or −1). */
+  | { t: 'chart'; center: number; ask: number; reveal?: boolean }
+  /** A number pyramid, top row first; null is the empty brick. */
+  | { t: 'pyramid'; rows: (number | null)[][]; glow?: number }
+  /** A magic triangle: corners and side middles (A, AB, B, BC, C, CA); null is the missing one. */
+  | { t: 'triangle'; cells: (number | null)[]; sum: number; glow?: number }
+  /** Starts a new line in a row of terms. */
+  | { t: 'break' }
 
 /** An answer card. */
 export type Option =
@@ -65,7 +73,7 @@ export type Topic =
   | 'next' | 'skip' | 'double' | 'bond' | 'riddle' | 'story' | 'words'
   // The big-number towns and the Math Arcade.
   | 'tens' | 'bridge' | 'bigAdd' | 'times' | 'share' | 'half' | 'balance' | 'pattern' | 'teaser'
-  | 'money' | 'clock' | 'shapes'
+  | 'money' | 'clock' | 'shapes' | 'puzzle'
 
 export const SHAPES = ['circle', 'triangle', 'square', 'rectangle', 'pentagon', 'hexagon', 'octagon'] as const
 export type ShapeName = (typeof SHAPES)[number]

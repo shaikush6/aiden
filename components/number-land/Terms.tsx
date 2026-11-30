@@ -335,6 +335,77 @@ export function ShapeView({ name, size = 110 }: { name: ShapeName; size?: number
   );
 }
 
+/** A 3×3 window of the hundred chart: the centre, and a "?" next to it. */
+function ChartWindow({ center, ask, reveal, scale }: { center: number; ask: number; reveal?: boolean; scale: Scale }) {
+  const size = scale === 'lg' ? 'w-20 h-20 text-3xl' : scale === 'md' ? 'w-16 h-16 text-2xl' : 'w-11 h-11 text-lg';
+  const offsets = [-11, -10, -9, -1, 0, 1, 9, 10, 11];
+  return (
+    <div className="grid grid-cols-3 gap-1.5 bg-slate-200 dark:bg-slate-700 p-2 rounded-2xl shadow-inner" aria-label={`Hundred chart around ${numberName(center)}`}>
+      {offsets.map(o => {
+        const n = center + o;
+        const isAsk = o === ask;
+        const shown = o === 0 || (isAsk && reveal);
+        return (
+          <motion.span key={o}
+            animate={isAsk && !reveal ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+            transition={isAsk && !reveal ? { duration: 1.4, repeat: Infinity } : undefined}
+            className={`${size} rounded-xl font-black flex items-center justify-center
+              ${o === 0 ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-4 border-sky-400'
+                : isAsk ? (reveal ? 'bg-yellow-200 text-slate-800 ring-4 ring-yellow-400' : 'bg-violet-100 dark:bg-violet-900/40 border-4 border-dashed border-violet-400 text-violet-500')
+                : 'bg-white/60 dark:bg-slate-800/50'}`}>
+            {shown ? n : isAsk ? '?' : ''}
+          </motion.span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A number pyramid: each brick is the two bricks under it added together. */
+function Pyramid({ rows, glow, scale }: { rows: (number | null)[][]; glow?: number; scale: Scale }) {
+  const size = scale === 'lg' ? 'w-24 h-16 text-3xl' : scale === 'md' ? 'w-20 h-14 text-2xl' : 'w-14 h-10 text-lg';
+  let i = 0;
+  return (
+    <div className="flex flex-col items-center gap-1.5" aria-label="A number pyramid">
+      {rows.map((row, r) => (
+        <div key={r} className="flex gap-1.5">
+          {row.map(v => {
+            const idx = i++;
+            return (
+              <span key={idx} className={`${size} rounded-lg font-black flex items-center justify-center border-4 border-b-8 shadow
+                ${v === null ? 'border-dashed border-violet-400 bg-violet-50 text-violet-500 dark:bg-violet-900/30' : glow === idx ? 'bg-yellow-200 border-yellow-400 text-slate-800' : 'bg-orange-100 border-orange-300 text-slate-800 dark:bg-orange-900/30 dark:text-white'}`}>
+                {v === null ? '?' : v}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A magic triangle: corners and side middles, every side adds up to the same number. */
+function MagicTriangle({ cells, sum, glow, scale }: { cells: (number | null)[]; sum: number; glow?: number; scale: Scale }) {
+  const px = scale === 'lg' ? 300 : scale === 'md' ? 240 : 170;
+  // A, AB, B, BC, C, CA around the triangle (A at the top, B bottom left, C bottom right).
+  const spots = [[50, 10], [29, 48], [8, 86], [50, 86], [92, 86], [71, 48]];
+  return (
+    <svg width={px} height={px * 0.95} viewBox="-5 -2 110 100" role="img" aria-label={`A magic triangle, every side makes ${sum}`}>
+      <polygon points="50,10 8,86 92,86" fill="#fef3c7" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" />
+      <text x="50" y="66" textAnchor="middle" fontSize="13" fontWeight="900" fill="#b45309">{sum}</text>
+      {spots.map(([x, y], i) => {
+        const v = cells[i];
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r="9.5" fill={v === null ? '#ede9fe' : glow === i ? '#fde047' : 'white'} stroke={v === null ? '#8b5cf6' : '#334155'} strokeWidth="2" strokeDasharray={v === null ? '3 2' : undefined} />
+            <text x={x} y={y + 4.2} textAnchor="middle" fontSize="11" fontWeight="900" fill={v === null ? '#7c3aed' : '#1e293b'}>{v === null ? '?' : v}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** One term, drawn. */
 export function TermView({ term, scale, block }: { term: Term; scale: Scale; block: number }) {
   switch (term.t) {
@@ -359,6 +430,10 @@ export function TermView({ term, scale, block }: { term: Term; scale: Scale; blo
       </button>
     );
     case 'shape': return <ShapeView name={term.name} size={scale === 'lg' ? 150 : scale === 'md' ? 120 : 80} />;
+    case 'chart': return <ChartWindow center={term.center} ask={term.ask} reveal={term.reveal} scale={scale} />;
+    case 'pyramid': return <Pyramid rows={term.rows} glow={term.glow} scale={scale} />;
+    case 'triangle': return <MagicTriangle cells={term.cells} sum={term.sum} glow={term.glow} scale={scale} />;
+    case 'break': return null;
   }
 }
 
@@ -369,7 +444,7 @@ export function TermRow({ terms, scale = 'md' }: { terms: Term[]; scale?: Scale 
   const block = useMemo(() => blockSize(terms, scale), [terms, scale]);
   return (
     <div className="flex flex-wrap items-end justify-center gap-x-3 gap-y-4">
-      {terms.map((t, i) => (
+      {terms.map((t, i) => t.t === 'break' ? <div key={`br${i}`} className="basis-full h-0" aria-hidden /> : (
         <motion.div
           key={termKey(t, i)}
           initial={{ scale: 0.4, opacity: 0, y: 14 }}

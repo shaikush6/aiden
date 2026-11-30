@@ -11,16 +11,17 @@ import type { ArcadeMode } from '../progress.ts'
 
 /** Mix It Up tiers, easiest first. A tier also mixes in everything below it. */
 export const TIERS: FamilyId[][] = [
-  ['add20', 'sub20', 'tensRead', 'count10', 'coins', 'shape', 'half'],
-  ['missing20', 'tensMake', 'bigNext', 'bigCompare', 'groups', 'clock', 'addTens', 'subTens'],
-  ['add2d1', 'add2d2', 'sub2d1', 'times', 'share', 'pattern', 'balance', 'shop'],
-  ['add2dR', 'sub2d2', 'divide', 'missSign', 'bigRiddle', 'teaser'],
+  ['add20', 'sub20', 'tensRead', 'coins', 'shape', 'half'],
+  ['missing20', 'tensMake', 'chart', 'bigNext', 'bigCompare', 'groups', 'clock', 'addTens', 'subTens', 'oddOneOut'],
+  ['add2d1', 'add2d2', 'sub2d1', 'times', 'share', 'pattern', 'balance', 'shop', 'digitRiddle', 'pyramid'],
+  ['add2dR', 'sub2d2', 'divide', 'missSign', 'bigRiddle', 'teaser', 'fruits', 'triangle'],
 ]
 export const MAX_TIER = TIERS.length
 
 export const MODE_FAMILIES: Record<Exclude<ArcadeMode, 'mix'>, FamilyId[]> = {
-  riddles: ['teaser', 'bigRiddle', 'teaser'],
-  puzzles: ['balance', 'missSign', 'pattern'],
+  // Riddles and Puzzles have their own exercises, found nowhere else in the app.
+  riddles: ['digitRiddle', 'oddOneOut', 'bigRiddle'],
+  puzzles: ['fruits', 'pyramid', 'triangle'],
   speed: ['add20', 'sub20', 'missing20', 'addTens', 'times', 'half', 'tensMake'],
 }
 
@@ -47,9 +48,9 @@ export const SPEED_SECONDS = 60
 
 export const ARCADE_LINES = {
   welcome: 'Welcome to the Math Arcade! Pick a game.',
-  mix: 'Mix it up! Every right answer makes the next ones a little harder.',
-  riddles: 'Riddle time! Listen carefully, and think it through.',
-  puzzles: 'Puzzle time! Balance scales, missing signs, and number patterns.',
+  mix: 'Mix it up! A bit of everything you have learned. Every right answer makes the next ones a little harder.',
+  riddles: 'Riddle time! Mystery numbers, and find the one that does not belong.',
+  puzzles: 'Puzzle time! Fruit codes, number pyramids, and magic triangles.',
   speed: 'Speed run! Answer as many as you can before the time runs out. Ready, set, go!',
   levelUp: 'Level up! Here come some harder ones.',
   levelDown: 'Let us try some easier ones.',

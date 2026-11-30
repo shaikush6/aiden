@@ -4,6 +4,7 @@
 import type { QuestProgress } from '../reading-quest/progress.ts'
 import type { NLProgress } from '../number-land/progress.ts'
 import { mergeHeb, type HebProgress } from '../hebrew-quest/progress.ts'
+import { mergeGames, type GamesSave } from '../games/progress.ts'
 
 export interface BlasterSave { highScore: number; unlocked: string[]; zoneStars: number[] }
 
@@ -18,6 +19,7 @@ export interface ProfileData {
   quest: QuestProgress
   land: NLProgress
   hebrew: HebProgress
+  games: GamesSave
   blaster: BlasterSave
   prefs: Prefs
   /** When the newest change was made (milliseconds). The newer side wins for settings. */
@@ -86,6 +88,7 @@ export function mergeProfile(a: ProfileData, b: ProfileData): ProfileData {
     quest: mergeQuest(a.quest, b.quest, newer),
     land: mergeLand(a.land, b.land),
     hebrew: mergeHeb(a.hebrew, b.hebrew, newer),
+    games: mergeGames(a.games, b.games),
     blaster: mergeBlaster(a.blaster, b.blaster),
     // Once answered on any device, the starting-point question never comes back.
     prefs: { ...(newer === 'a' ? a.prefs : b.prefs), placed: a.prefs.placed || b.prefs.placed },

@@ -14,6 +14,7 @@ import { phonemeTtsTexts } from './phonemes.ts'
 import { spokenFragments } from './script.ts'
 import { numberLandScripts } from '../number-land/allowlist.ts'
 import { hebrewLines } from '../hebrew-quest/allowlist.ts'
+import { gamesScripts } from '../games/lines.ts'
 import { SIGN_IN_LINES, STARTING_POINT_LINES } from '../profile/welcome-lines.ts'
 
 /** How a line is voiced: Kit's teacher voice, the narrator, a single word, a made-up word, or a speech sound. */
@@ -100,6 +101,9 @@ export function collectQuestLines(): QuestLine[] {
     ...asNarrator([...nl.narrator, ...nl.shared]),
     ...nl.words.map(text => ({ kind: 'word' as const, text })),
   )
+  // The 🎮 GAMES tab, in the guide voice (Kit or the narrator).
+  const games = gamesScripts()
+  out.push(...asKit(games), ...asNarrator(games))
   for (const level of LEVELS) {
     out.push(...levelLines(level))
     // Any word in the bank can be tapped for help or used as a distractor, so all are allowed.
