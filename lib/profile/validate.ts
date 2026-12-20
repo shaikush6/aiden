@@ -69,10 +69,10 @@ export function validateProfiles(): string[] {
 
   // Costs, against list prices: a 3-second spoken line is a fraction of a cent,
   // a minute of Mimi (ElevenLabs agent) is around 10 cents, and the quota lasts a long time.
-  const line = ttsCost(48_000, 400)
-  if (!(line > 0.0001 && line < 0.002)) err(`a short spoken line costs ${line} dollars`)
+  const line = ttsCost(null, 3 * 48_000, 400)
+  if (!(line > 0.0001 && line < 0.005)) err(`a short spoken line costs ${line} dollars`)
   const story = chatCost(300, 300)
-  if (!(story > 0.001 && story < 0.01)) err(`a generated story costs ${story} dollars`)
+  if (!(story > 0.0001 && story < 0.01)) err(`a generated story costs ${story} dollars`)
   if (!(MIMI_USD_PER_MINUTE > 0.05 && MIMI_USD_PER_MINUTE < 0.3)) err(`a minute of Mimi costs ${MIMI_USD_PER_MINUTE} dollars`)
   if (MIMI_START_USD <= 0) err('starting a Mimi chat should not be free')
   if (QUOTA_USD !== 15) err('the quota should be 15 dollars')

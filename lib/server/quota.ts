@@ -6,10 +6,10 @@ import { kvDel, kvGet, kvIncr, kvSet } from './kv.ts'
 export const QUOTA_USD = 15
 const MICRO = 1_000_000
 
-/** OpenAI list prices in dollars per million tokens (checked November 2026). */
+/** OpenAI list prices in dollars per million tokens (checked December 2026). */
 export const PRICES = {
-  tts: { textIn: 0.6, audioOut: 12 },                         // gpt-4o-mini-tts
-  chat: { in: 2.5, out: 10 },                                 // gpt-4o
+  tts: { textIn: 0.6, audioOut: 20, textOut: 2.4 },           // gpt-realtime-2.1-mini
+  chat: { in: 0.1, out: 0.5 },                                // gpt-6-luna
 }
 
 const spentKey = (u: string) => `aiden:spent:${u}`
@@ -56,15 +56,22 @@ export async function charge(username: string, usd: number): Promise<number> {
 
 // ---------- what each kind of request costs ----------
 
+/** Token counts that the Realtime API reports for one spoken line. */
+export interface SpeechTokens {
+  textIn: number
+  audioOut: number
+  textOut: number
+}
+
 /**
- * Speech: OpenAI returns 128 kbps MP3, so the file size tells us how long the audio is. About 1,250 audio
- * tokens make a minute of speech. Text in: the words plus the voice instructions, about 4 characters a token.
+ * Speech: charged from the token counts OpenAI reports. If a response comes back without them, the cost is
+ * estimated instead: the audio is 24 kHz 16-bit mono WAV (48,000 bytes a second), at about 1,250 audio
+ * tokens a minute (the old speech model's rate, an assumption for the new one), and the text in is the words
+ * plus the voice instructions, about 4 characters a token.
  */
-export function ttsCost(audioBytes: number, textChars: number): number {
-  const seconds = audioBytes / 16_000
-  const audioTokens = (seconds / 60) * 1250
-  const textTokens = textChars / 4
-  return (audioTokens * PRICES.tts.audioOut + textTokens * PRICES.tts.textIn) / MICRO
+export function ttsCost(tokens: SpeechTokens | null, audioBytes: number, textChars: number): number {
+  const t = tokens ?? { textIn: textChars / 4, audioOut: (audioBytes / 48_000 / 60) * 1250, textOut: 0 }
+  return (t.textIn * PRICES.tts.textIn + t.audioOut * PRICES.tts.audioOut + t.textOut * PRICES.tts.textOut) / MICRO
 }
 
 /**

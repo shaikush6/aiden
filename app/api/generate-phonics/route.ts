@@ -60,10 +60,12 @@ Output only the 3 sentences with emojis, nothing else.`
 
   try {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o',
+      // gpt-4o retires on Jan 14, 2027. GPT-6 Luna with reasoning off behaves like it and still takes a temperature.
+      model: 'gpt-6-luna',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.8,
-      max_tokens: 300,
+      max_completion_tokens: 300,
     })
     const content = completion.choices[0]?.message?.content ?? ''
     const used = completion.usage
