@@ -19,9 +19,10 @@ import { validateRobo } from '../lib/games/robo/validate.ts'
 import { validateRocket } from '../lib/games/rocket/validate.ts'
 import { validateSorter } from '../lib/games/sorter/validate.ts'
 import { validateStars } from '../lib/games/stars/validate.ts'
+import { validateAnalogies } from '../lib/analogy/validate.ts'
 
 const errors = [...validateCurriculum(), ...validatePlans(), ...validateNumberLand(), ...validateProfiles(), ...validateHebrew(),
-  ...validateGames({ bridge: validateBridge, daynight: validateDaynight, galaxy: validateGalaxy, garden: validateGarden, lagoon: validateLagoon, marble: validateMarble, memory: validateMemory, orbits: validateOrbits, pizza: validatePizza, quiz: validateQuiz, robo: validateRobo, rocket: validateRocket, sorter: validateSorter, stars: validateStars })]
+  ...validateGames({ bridge: validateBridge, daynight: validateDaynight, galaxy: validateGalaxy, garden: validateGarden, lagoon: validateLagoon, marble: validateMarble, memory: validateMemory, orbits: validateOrbits, pizza: validatePizza, quiz: validateQuiz, robo: validateRobo, rocket: validateRocket, sorter: validateSorter, stars: validateStars }), ...validateAnalogies()]
 const s = summary()
 console.log(`Levels: ${s.levels} · practice words: ${s.practiceWords} · sounds taught: ${s.sounds}`)
 const nl = numberLandSummary()

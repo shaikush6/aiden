@@ -13,6 +13,7 @@ import {
   THEME_LABELS, DRILL_TYPE_LABELS,
 } from '@/lib/pattern-categories';
 import { speakText, speakEncouragement } from '@/lib/speech';
+import AnalogyMode from '@/components/analogy/AnalogyMode';
 
 const ReactConfetti = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -756,7 +757,9 @@ function chipMeta(groupId: string, value: string): { icon: string; label: string
 }
 
 // ── Main ───────────────────────────────────────────────────────────
-type TabMode = 'QUIZ' | 'CREATE';
+type TabMode = 'QUIZ' | 'PUZZLE' | 'CREATE';
+const MODE_LABEL: Record<TabMode, string> = { QUIZ: '🎯 QUIZ', PUZZLE: '🧩 PUZZLES', CREATE: '🎨 CREATE' };
+const MODE_SPOKEN: Record<TabMode, string> = { QUIZ: 'Quiz time!', PUZZLE: 'Picture puzzles!', CREATE: 'Create your own pattern!' };
 
 const PATTERN_CATEGORY_ORDER: PatternCore[] = [
   'AB', 'ABC', 'AAB', 'ABB', 'ABA', 'AABB', 'ABBA', 'ABBB', 'AAAB',
@@ -904,17 +907,17 @@ export default function PatternsTab() {
 
       {/* Mode toggle */}
       <div className="flex gap-2 w-full max-w-sm">
-        {(['QUIZ', 'CREATE'] as TabMode[]).map(m => (
+        {(['QUIZ', 'PUZZLE', 'CREATE'] as TabMode[]).map(m => (
           <motion.button key={m} whileTap={{ scale: 0.92 }}
-            onClick={() => { setTabMode(m); speakText(m === 'QUIZ' ? 'Quiz time!' : 'Create your own pattern!'); }}
-            className={`flex-1 py-3 rounded-xl font-black text-base shadow transition-all
+            onClick={() => { setTabMode(m); speakText(MODE_SPOKEN[m]); }}
+            className={`flex-1 py-3 rounded-xl font-black text-sm shadow transition-all
               ${tabMode === m ? 'bg-purple-500 text-white scale-105' : 'bg-white dark:bg-slate-700 text-purple-600 dark:text-purple-400'}`}>
-            {m === 'QUIZ' ? '🎯 QUIZ' : '🎨 CREATE'}
+            {MODE_LABEL[m]}
           </motion.button>
         ))}
       </div>
 
-      {tabMode === 'CREATE' ? <MakeYourOwnMode /> : (
+      {tabMode === 'CREATE' ? <MakeYourOwnMode /> : tabMode === 'PUZZLE' ? <AnalogyMode /> : (
         <>
           {/* The choosing controls are for grown-ups; the child just plays. */}
           <motion.button
