@@ -8,7 +8,8 @@
 // Most puzzles are built from figures (shape, colour, size, fill, turn, mirror, count, inner shape, corner dot)
 // and changes (functions on a figure). The answer is the change done to C, and each wrong option is a "near miss"
 // (only half the change, the wrong turn, the B picture copied, C left as it is), so a guess rarely works.
-// Picture riddles (level 7) use emoji pairs written by hand.
+// Picture riddles (level 7) use emoji pairs written by hand. Mirror puzzles use the flag and the pac (it has
+// an eye): an L is almost the same as its own mirror image turned, so it is only used for turning.
 //
 // Checked by lib/analogy/validate.ts (npm run quest:check): every puzzle has four different options and exactly
 // one of them is the answer.
@@ -78,7 +79,7 @@ function view(shape: Shape, rot: number, flip: boolean): [number, boolean] {
     // the same on both sides of an up-down line: a mirror is a turn the other way
     case 'star': case 'heart': case 'triangle': return [norm(flip ? -rot : rot), false]
     // the same above and below a left-right line: a mirror is a half turn the other way
-    case 'arrow': case 'pac': return [norm(flip ? 180 - rot : rot), false]
+    case 'arrow': return [norm(flip ? 180 - rot : rot), false]
     default: return [norm(rot), flip]
   }
 }
@@ -182,17 +183,17 @@ export const ANALOGY_LEVELS: AnalogyLevel[] = [
     id: 'mirror', icon: '🪞', name: 'Mirror flip',
     intro: 'Like a mirror! It flips to the other side. Which one is flipped the same way?',
     puzzles: [
-      pair('mf1', { shape: 'ell', color: 'blue' }, { shape: 'flag', color: 'red' },
+      pair('mf1', { shape: 'pac', color: 'blue' }, { shape: 'flag', color: 'red' },
         mirror, [turn(180), turn(90), same]),
-      pair('mf2', { shape: 'flag', color: 'purple' }, { shape: 'ell', color: 'orange' },
+      pair('mf2', { shape: 'flag', color: 'purple' }, { shape: 'pac', color: 'orange' },
         both(mirror, set({ color: 'green' })), [mirror, set({ color: 'green' }), both(turn(180), set({ color: 'green' }))]),
-      pair('mf3', { shape: 'ell', color: 'teal', rot: 90 }, { shape: 'flag', color: 'teal', rot: 90 },
+      pair('mf3', { shape: 'pac', color: 'teal', rot: 90 }, { shape: 'flag', color: 'teal', rot: 90 },
         mirror, [turn(180), same, turn(90)]),
-      pair('mf4', { shape: 'flag', color: 'yellow', dot: 'tl' }, { shape: 'ell', color: 'pink', dot: 'tl' },
+      pair('mf4', { shape: 'flag', color: 'yellow', dot: 'tl' }, { shape: 'pac', color: 'pink', dot: 'tl' },
         both(mirror, set({ dot: 'tr' })), [mirror, set({ dot: 'tr' }), both(turn(180), set({ dot: 'tr' }))]),
-      pair('mf5', { shape: 'ell', color: 'red', size: 'sm' }, { shape: 'flag', color: 'blue', size: 'sm' },
+      pair('mf5', { shape: 'pac', color: 'red', size: 'sm' }, { shape: 'flag', color: 'blue', size: 'sm' },
         both(mirror, set({ size: 'lg' })), [both(turn(180), set({ size: 'lg' })), mirror, set({ size: 'lg' })]),
-      pair('mf6', { shape: 'flag', color: 'green', rot: 180 }, { shape: 'ell', color: 'purple', rot: 270 },
+      pair('mf6', { shape: 'flag', color: 'green', rot: 180 }, { shape: 'pac', color: 'purple', rot: 270 },
         both(mirror, set({ outline: true })), [mirror, set({ outline: true }), both(turn(90), set({ outline: true }))]),
     ],
   },
@@ -302,7 +303,7 @@ export const ANALOGY_LEVELS: AnalogyLevel[] = [
         both(swap, slide(2)), [swap, both(swapColors, slide(2)), both(swap, slide(1))]),
       pair('sm4', { shape: 'star', color: 'purple', count: 2 }, { shape: 'heart', color: 'red', count: 3 },
         both(more(1), set({ color: 'blue', outline: true })), [both(more(1), set({ color: 'blue' })), set({ color: 'blue', outline: true }), both(more(2), set({ color: 'blue', outline: true }))]),
-      pair('sm5', { shape: 'flag', color: 'green', size: 'sm' }, { shape: 'ell', color: 'orange', size: 'sm' },
+      pair('sm5', { shape: 'flag', color: 'green', size: 'sm' }, { shape: 'pac', color: 'orange', size: 'sm' },
         both(mirror, set({ size: 'lg', outline: true })), [both(turn(180), set({ size: 'lg', outline: true })), both(mirror, set({ size: 'lg' })), set({ size: 'lg', outline: true })]),
       pair('sm6', { shape: 'pac', color: 'teal', count: 1, dot: 'br' }, { shape: 'square', color: 'yellow', count: 2, dot: 'br' },
         both(more(2), slide(1), set({ color: 'red' })), [both(more(2), set({ color: 'red' })), both(more(1), slide(1), set({ color: 'red' })), both(more(2), slide(-1), set({ color: 'red' }))]),

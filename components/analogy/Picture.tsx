@@ -21,7 +21,7 @@ function starPath(): string {
   return 'M' + pts.join(' L') + 'Z';
 }
 
-/** Every shape drawn in a box from -1 to 1. Arrow, pac and flag point right; the L stands up with its foot right. */
+/** Every shape drawn in a box from -1 to 1. Arrow, pac (mouth) and flag point right; the L stands up with its foot right. */
 const PATHS: Record<Exclude<Shape, 'circle'>, string> = {
   square: 'M-0.8 -0.8 L0.8 -0.8 L0.8 0.8 L-0.8 0.8Z',
   diamond: 'M0 -1 L1 0 L0 1 L-1 0Z',
@@ -49,6 +49,8 @@ function ShapeMark({ shape, color, cx, cy, r, rot = 0, flip = false, outline = f
       {shape === 'circle'
         ? <circle cx={0} cy={0} r={1} {...paint} strokeLinejoin="round" />
         : <path d={PATHS[shape]} {...paint} strokeLinejoin="round" />}
+      {/* the pac's eye makes it look different in a mirror than after a turn */}
+      {shape === 'pac' && <circle cx={0.12} cy={-0.52} r={0.15} fill={outline ? hex : 'white'} />}
     </g>
   );
 }
