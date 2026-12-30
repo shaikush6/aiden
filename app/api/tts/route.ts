@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import OpenAI from 'openai'
 import { findQuestLine, isPublicLine, type LineKind } from '@/lib/reading-quest/allowlist'
 import { isSameOrigin, jsonError, rateLimited } from '@/lib/server/api-guard'
 import { aiGate } from '@/lib/server/ai-gate'
 import { charge, elevenCost, ttsCost } from '@/lib/server/quota'
 import { ELEVEN_VOICES, elevenSpeak } from '@/lib/server/elevenlabs'
+import { realtimeSpeak, type Speech } from '@/lib/server/openai-speech'
 
 // If ElevenLabs cannot speak a guide line (no key yet, or out of credits), an OpenAI voice of the same kind reads it.
 const FALLBACK_VOICE: Record<string, string> = { frankie: 'coral', todd: 'ash', danit: 'coral', itamar: 'ash' }
@@ -12,7 +12,6 @@ const FALLBACK_VOICE: Record<string, string> = { frankie: 'coral', todd: 'ash', 
 const HEBREW_VOICES = new Set(['danit', 'itamar'])
 const HEBREW = /[\u0590-\u05FF]/
 
-const MODEL = 'gpt-4o-mini-tts-2025-12-15'
 const MAX_TEXT = 400
 
 // Shared by every voice: the model must never turn an exclamation into a squeal, a howl or a sound effect.
@@ -47,17 +46,10 @@ const QUEST_VOICE: Record<LineKind, { instructions: string; speed: number }> = {
   },
 }
 
-async function synthesize(input: string, instructions: string, speed: number, voice = 'nova'): Promise<Buffer | null> {
-  try {
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-    const response = await openai.audio.speech.create({ model: MODEL, voice, input, speed, instructions })
-    return Buffer.from(await response.arrayBuffer())
-  } catch (err) {
-    // Log why OpenAI refused (status and code only, never the key) so failures show up in the Vercel logs.
-    const e = err as { status?: number; code?: string; type?: string; message?: string }
-    console.error('tts failed', e.status, e.code ?? e.type, String(e.message ?? '').slice(0, 200))
-    return null
-  }
+// gpt-4o-mini-tts shuts down on Jan 6, 2027, so OpenAI speech now goes through the Realtime API (see openai-speech.ts).
+// The old teacher voice, nova, is not offered there; marin is the default instead.
+function synthesize(input: string, instructions: string, speed: number, voice?: string): Promise<Speech | null> {
+  return realtimeSpeak(input, instructions, speed, voice)
 }
 
 /** Quest audio: only pre-approved lines, cached for a year by the CDN and the browser. */
@@ -95,17 +87,17 @@ export async function GET(req: NextRequest) {
   const voice = QUEST_VOICE[line.kind]
   const fallback = line.voice ? FALLBACK_VOICE[line.voice] : undefined
   // Narration keeps the stand-in voice; Kit lines and words use the clear teacher voice.
-  const audio = await synthesize(line.text, voice.instructions, voice.speed, line.kind === 'narration' ? fallback : undefined)
-  if (!audio) return jsonError('Speech failed', 502)
-  if (gate.user) await charge(gate.user, ttsCost(audio.length, line.text.length + voice.instructions.length)).catch(() => {})
+  const speech = await synthesize(line.text, voice.instructions, voice.speed, line.kind === 'narration' ? fallback : undefined)
+  if (!speech) return jsonError('Speech failed', 502)
+  if (gate.user) await charge(gate.user, ttsCost(speech.usage, speech.audio.length, line.text.length + voice.instructions.length)).catch(() => {})
   // A stand-in voice is never cached, so the real one takes over as soon as ElevenLabs works again.
-  return audioResponse(audio, !fallback)
+  return audioResponse(speech.audio, !fallback, 'audio/wav')
 }
 
-function audioResponse(audio: Buffer, keep: boolean) {
+function audioResponse(audio: Buffer, keep: boolean, type = 'audio/mpeg') {
   return new NextResponse(new Uint8Array(audio), {
     headers: {
-      'Content-Type': 'audio/mpeg',
+      'Content-Type': type,
       'Cache-Control': keep ? 'public, max-age=31536000, s-maxage=31536000, immutable' : 'no-store',
     },
   })
@@ -139,10 +131,10 @@ export async function POST(req: NextRequest) {
   }
   const instructions = phonics === true ? PHONICS_VOICE : CHILD_VOICE
 
-  const audio = await synthesize(text, instructions, safeSpeed)
-  if (!audio) return jsonError('Speech failed', 502)
-  if (gate.user) await charge(gate.user, ttsCost(audio.length, text.length + instructions.length)).catch(() => {})
-  return new NextResponse(new Uint8Array(audio), {
-    headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' },
+  const speech = await synthesize(text, instructions, safeSpeed)
+  if (!speech) return jsonError('Speech failed', 502)
+  if (gate.user) await charge(gate.user, ttsCost(speech.usage, speech.audio.length, text.length + instructions.length)).catch(() => {})
+  return new NextResponse(new Uint8Array(speech.audio), {
+    headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=86400' },
   })
 }

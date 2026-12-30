@@ -1,6 +1,8 @@
 // Grapheme → default phoneme, and phoneme → audio source.
 // Consonants, short vowels and most vowel teams use the pure-sound recordings in /public/phonics.
-// The r-controlled sounds use spoken American audio, because the recordings are British and drop the "r".
+// The r-controlled sounds (and a few others) use spoken American audio, because the recordings are British and
+// drop the "r". Those used to be spoken live by OpenAI's speech model, which shuts down on Jan 6, 2027; they are now
+// recorded once in Frankie's ElevenLabs voice and kept in /public/phonics/spoken.
 
 import type { PhonemeKey } from './types.ts'
 
@@ -53,15 +55,15 @@ const SOURCES: Record<PhonemeKey, SoundSource> = {
   oo: { kind: 'file', file: 'ooo' },   // long oo, as in moon
   uu: { kind: 'file', file: 'oo' },    // short oo, as in book
   id: { kind: 'seq', parts: ['i', 'd'] },
-  yoo: { kind: 'tts', text: 'you' },
-  aw: { kind: 'tts', text: 'aw' },
-  ar: { kind: 'tts', text: 'are' },
-  or: { kind: 'tts', text: 'or' },
-  er: { kind: 'tts', text: 'err' },
-  air: { kind: 'tts', text: 'air' },
-  ear: { kind: 'tts', text: 'ear' },
-  ul: { kind: 'tts', text: 'ull' },
-  shun: { kind: 'tts', text: 'shun' },
+  yoo: { kind: 'file', file: 'spoken/you' },
+  aw: { kind: 'file', file: 'spoken/aw' },
+  ar: { kind: 'file', file: 'spoken/are' },
+  or: { kind: 'file', file: 'spoken/or' },
+  er: { kind: 'file', file: 'spoken/err' },
+  air: { kind: 'file', file: 'spoken/air' },
+  ear: { kind: 'file', file: 'spoken/ear' },
+  ul: { kind: 'file', file: 'spoken/ull' },
+  shun: { kind: 'file', file: 'spoken/shun' },
 }
 
 const FILE_PHONEMES = new Set([
